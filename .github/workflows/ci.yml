@@ -97,7 +97,7 @@ jobs:
         if: matrix.dependencies == 'oldest'
         # The `dependencies` floors in `pyproject.toml`, at their first
         # release; raise them together.
-        run: pip install "pandas==2.3.0" "numpy==2.2.0"
+        run: pip install "pandas==2.3.0" "numpy==2.3.0"
 
       - name: Add pyarrow
         if: matrix.dependencies == 'pyarrow'

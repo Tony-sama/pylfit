@@ -29,7 +29,7 @@ on any table of categorical data.
 
 ## Installation
 
-pylfit needs Python 3.11 or later, pandas 2.3 or later and NumPy 2.2 or
+pylfit needs Python 3.11 or later, pandas 2.3 or later and NumPy 2.3 or
 later, which `pip` installs for you. 1.0 is a pre-release, so name it:
 
 ```bash

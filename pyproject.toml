@@ -46,7 +46,7 @@ license = "GPL-3.0-only"
 # names the version it needs.
 dependencies = [
     "pandas>=2.3",
-    "numpy>=2.2",
+    "numpy>=2.3",
 ]
 
 [project.urls]

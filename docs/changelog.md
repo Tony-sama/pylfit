@@ -30,6 +30,11 @@ version. A release that changes the file format says so here.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires NumPy 2.3 or later, up from 2.2: NumPy 2.2 left the
+  two-year support window that pylfit follows on 2026-12-08.
+
 ## [1.0.0a1] - 2026-11-06
 
 First alpha of 1.0. A ground-up rewrite, incompatible with 0.x; see

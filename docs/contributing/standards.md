@@ -78,7 +78,7 @@ and CI shows when one breaks something.
 | What | Version | Why | Moved by |
 | --- | --- | --- | --- |
 | Python | 3.11 or later; CI tests 3.11 and the newest release | See the departures below | Hand: the newest each October, when a Python is released; the oldest at 3.11's end of life |
-| pandas, NumPy | pandas 2.3, NumPy 2.2 or later; CI also tests 2.3.0 and 2.2.0 together | SPEC 0: the feature releases of the last two years | Hand, when SPEC 0 drops a floor |
+| pandas, NumPy | pandas 2.3, NumPy 2.3 or later; CI also tests both at 2.3.0 together | SPEC 0: the feature releases of the last two years | Hand, when SPEC 0 drops a floor |
 | ruff | One minor series | The formatter's output changes between minors | Hand, reformatting in the same commit |
 | The other tools: pytest, mypy, pydoclint, interrogate, codespell, Sphinx and its extensions, build, twine | The latest | Pinning them would mean updating each by hand; a release that breaks something shows in CI, and is fixed then | Nothing: every install takes the latest |
 | hatchling, the build backend | 1.27 or later | Older releases write the license in the outdated form | Hand, when pylfit needs a newer feature |
