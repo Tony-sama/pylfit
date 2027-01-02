@@ -34,6 +34,30 @@ version. A release that changes the file format says so here.
 
 - Requires NumPy 2.3 or later, up from 2.2: NumPy 2.2 left the
   two-year support window that pylfit follows on 2026-12-08.
+- `verbose=True` prints less: from 100 seconds into a stage, a line for
+  each further 1% of its elapsed time instead of one a second, and no
+  lone 100% line for a stage too quick to print another.
+
+### Fixed
+
+- `generalize` computes exact p-values on datasets of up to 2000 rows.
+  Rounding could drop a condition whose p-value is exactly `alpha`, and
+  break a tie between equal p-values, so it may return different rules
+  than 1.0.0a1 did.
+- `generalize`, given a rule with several conditions on values the
+  dataset lacks, drops those first. It could drop the one condition the
+  data needs, and return a rule without conditions.
+- `generalize` returns rules that print the same, possible with a
+  feature named like `a(1), b`, in the same order on every run.
+- `generalize` names the mistake when it gets the dataset before the
+  rules, or a rule that tests a target or concludes on a feature.
+- The time left that `verbose=True` prints follows the recent rate: on
+  a `GULA` fit that slows down as it goes, it stayed far too low.
+- `BruteForce.fit(..., verbose=True)` no longer raises `ValueError` on
+  thousands of features, where the number of candidate rules has more
+  digits than Python will print.
+- `verbose=True` prints nothing when Python has no stderr, as under
+  `pythonw.exe`; its lines went to stdout.
 
 ## [1.0.0a1] - 2026-11-06
 
