@@ -50,7 +50,7 @@ page wins.
 | Project layout and tooling | The [Scientific Python Development Guide](https://learn.scientific-python.org/development/) | [`sp-repo-review`](https://learn.scientific-python.org/development/guides/repo-review/), by hand before a release |
 | Metadata | [`pyproject.toml`](https://packaging.python.org/en/latest/specifications/pyproject-toml/) ([PEP 621](https://peps.python.org/pep-0621/)), license as an [SPDX expression](https://peps.python.org/pep-0639/) | `sp-repo-review`, by hand before a release |
 | Supported versions | [SPEC 0](https://scientific-python.org/specs/spec-0000/) for pandas and NumPy; Python from 3.11, longer than SPEC 0 asks (see below) | CI, at the oldest and newest supported Python and at the oldest supported pandas and NumPy |
-| Platforms | Linux, macOS and Windows | CI: the whole suite on Linux, the fast tier on macOS and Windows |
+| Platforms | Linux, macOS and Windows | CI: the whole suite on all three |
 | Built package | What `python -m build` produces installs and passes the tests on its own | CI: `twine check --strict`, `check-wheel-contents`, the tests against the installed wheel |
 | Versions | [Semantic versioning](https://semver.org), written as [PEP 440](https://peps.python.org/pep-0440/) requires; the [changelog](../changelog.md) says what the public API is | review |
 | Changelog | [Keep a Changelog](https://keepachangelog.com) | review |

@@ -66,7 +66,7 @@ about a second belongs in the slow tier.
 ## Coverage
 
 `pytest --cov` adds a table of the lines and branches of `src/pylfit`
-no test runs; CI prints it in each Linux test job. Below 99% the run
+no test runs; CI prints it in every test job. Below 99% the run
 fails (`fail_under` in `pyproject.toml`). Three lines of
 `algorithms/_algorithm.py` always show: the `n_jobs` worker functions,
 which run only in another process, where coverage doesn't trace them.

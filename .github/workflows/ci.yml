@@ -26,9 +26,9 @@ permissions:
 
 jobs:
   test:
-    name: pytest (${{ matrix.os }}, ${{ matrix.python-version }}, ${{ matrix.dependencies }} dependencies, ${{ matrix.tier }})
+    name: pytest (${{ matrix.os }}, ${{ matrix.python-version }}, ${{ matrix.dependencies }} dependencies)
     runs-on: ${{ matrix.os }}
-    # The slowest job takes about 5 minutes. A test stuck in a worker
+    # The Linux jobs take about 5 minutes. A test stuck in a worker
     # process (`n_jobs`) would otherwise hold the run, and the site
     # publish waiting on it, for GitHub's default of 6 hours.
     timeout-minutes: 30
@@ -46,18 +46,16 @@ jobs:
         # and the newest Python `requires-python = ">=3.11"` allows.
         os: [ubuntu-latest]
         python-version: ["3.11", "3.15"]
-        # `dependencies` and `tier` are matrix axes of their own: an
-        # `include` that only added a new key would be merged into an
-        # existing job instead of adding one.
+        # `dependencies` is a matrix axis of its own: an `include` that
+        # only added a new key would be merged into an existing job
+        # instead of adding one.
         dependencies: ["latest"]
-        tier: ["all"]
         include:
           # One more job at the oldest pandas and NumPy `pyproject.toml`
           # allows, so raising a floor is a decision, not an accident.
           - os: ubuntu-latest
             python-version: "3.11"
             dependencies: "oldest"
-            tier: "all"
           # One more with pyarrow, which pandas then uses for its strings
           # and which a few tests need. 3.13 is the newest Python that
           # forks in the test process itself (`n_jobs`), where pyarrow's
@@ -65,20 +63,16 @@ jobs:
           - os: ubuntu-latest
             python-version: "3.13"
             dependencies: "pyarrow"
-            tier: "all"
           # macOS and Windows start worker processes differently
           # (`n_jobs`), and Windows writes paths and line endings its own
-          # way. The fast tier covers both; the slow tests only repeat
-          # the algorithms on bigger inputs, and in a private repository
-          # these runners cost 10 and 2 times a Linux minute.
+          # way. The slow tests run there too: they include most of the
+          # `examples/` scripts, which users run on every platform.
           - os: macos-latest
             python-version: "3.15"
             dependencies: "latest"
-            tier: "fast"
           - os: windows-latest
             python-version: "3.15"
             dependencies: "latest"
-            tier: "fast"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,7 +98,6 @@ jobs:
         run: pip install pyarrow
 
       - name: Run the whole suite, slow tests included, with coverage
-        if: matrix.tier == 'all'
         # `-m ""` clears the marker filter `addopts` applies locally
         # (`-m 'not slow'`). The slow tests exist to be run somewhere, and
         # CI is that somewhere. Eight of them run an `examples/` script end
@@ -113,10 +106,6 @@ jobs:
         # examples under `src/` as doctests. `--cov` prints the line and
         # branch coverage of `src/pylfit` (settings in `pyproject.toml`).
         run: pytest -m "" -q --cov
-
-      - name: Run the fast tier
-        if: matrix.tier == 'fast'
-        run: pytest -q
 
   package:
     name: build, check and test the package
