@@ -47,6 +47,9 @@ version. A release that changes the file format says so here.
   rule's two counts, `(positives, negatives)`, not a score.
 - `WeightedRuleSetModel.predict_likelihood` is now `predict_scores`: it
   returns each value's raw score, which is not a likelihood.
+- `predict`, `predict_candidates`, `predict_proba` and `predict_scores`
+  take their input by position only: `predict` called it `dataframe`
+  and the others `state`.
 - Requires NumPy 2.3 or later, up from 2.2: NumPy 2.2 left the
   two-year support window that pylfit follows on 2026-12-08.
 - `verbose=True` prints less: from 100 seconds into a stage, a line for

@@ -227,6 +227,7 @@ class WeightedRuleSetModel(RuleSetModel):
     def predict_scores(
         self,
         state: pd.DataFrame,
+        /,
         *,
         unknowns: Unknowns = "fallback",
     ) -> list[dict[str, dict[str, float]]]: ...
@@ -235,6 +236,7 @@ class WeightedRuleSetModel(RuleSetModel):
     def predict_scores(
         self,
         state: State,
+        /,
         *,
         unknowns: Unknowns = "fallback",
     ) -> dict[str, dict[str, float]]: ...
@@ -242,6 +244,7 @@ class WeightedRuleSetModel(RuleSetModel):
     def predict_scores(
         self,
         state: State | pd.DataFrame,
+        /,
         *,
         unknowns: Unknowns = "fallback",
     ) -> dict[str, dict[str, float]] | list[dict[str, dict[str, float]]]:
@@ -384,6 +387,7 @@ class WeightedRuleSetModel(RuleSetModel):
     def predict_proba(
         self,
         state: pd.DataFrame,
+        /,
         *,
         unknowns: Unknowns = "fallback",
     ) -> list[dict[str, dict[str, float]]]: ...
@@ -392,6 +396,7 @@ class WeightedRuleSetModel(RuleSetModel):
     def predict_proba(
         self,
         state: State,
+        /,
         *,
         unknowns: Unknowns = "fallback",
     ) -> dict[str, dict[str, float]]: ...
@@ -399,6 +404,7 @@ class WeightedRuleSetModel(RuleSetModel):
     def predict_proba(
         self,
         state: State | pd.DataFrame,
+        /,
         *,
         unknowns: Unknowns = "fallback",
     ) -> dict[str, dict[str, float]] | list[dict[str, dict[str, float]]]:

@@ -22,6 +22,7 @@ Two kinds of setup are used:
   need positive/negative counts no small dataset is sure to produce.
 """
 
+import inspect
 import json
 import re
 from collections.abc import Callable
@@ -642,6 +643,17 @@ def test_single_state_is_checked_as_a_dataframe_row_is(toy_dataset, method):
         predict({"a": "0", "b": "1"})
     with pytest.raises(TypeError, match="not a str"):
         predict({"a": 0, "b": "1", "c": "0"})
+
+
+@pytest.mark.parametrize(
+    "method", ["predict_candidates", "predict_scores", "predict_proba", "predict"]
+)
+def test_the_input_of_a_prediction_is_positional_only(toy_model, method):
+    # So its name, which differs between the methods, is no promise.
+    given = next(
+        iter(inspect.signature(getattr(toy_model, method)).parameters.values())
+    )
+    assert given.kind is inspect.Parameter.POSITIONAL_ONLY
 
 
 # --- Output order ---

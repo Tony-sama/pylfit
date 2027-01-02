@@ -230,7 +230,7 @@ class RuleSetModel:
     # --- Prediction ---
 
     def predict_candidates(
-        self, state: State, *, unknowns: Unknowns = "fallback"
+        self, state: State, /, *, unknowns: Unknowns = "fallback"
     ) -> dict[str, list[str]]:
         """Returns, for each target, the values some matching rule concludes.
 
@@ -314,6 +314,7 @@ class RuleSetModel:
     def predict_proba(
         self,
         state: pd.DataFrame,
+        /,
         *,
         unknowns: Unknowns = "fallback",
     ) -> list[dict[str, dict[str, float]]]: ...
@@ -322,6 +323,7 @@ class RuleSetModel:
     def predict_proba(
         self,
         state: State,
+        /,
         *,
         unknowns: Unknowns = "fallback",
     ) -> dict[str, dict[str, float]]: ...
@@ -329,6 +331,7 @@ class RuleSetModel:
     def predict_proba(
         self,
         state: State | pd.DataFrame,
+        /,
         *,
         unknowns: Unknowns = "fallback",
     ) -> dict[str, dict[str, float]] | list[dict[str, dict[str, float]]]:
@@ -454,6 +457,7 @@ class RuleSetModel:
     def predict(
         self,
         dataframe: pd.DataFrame,
+        /,
         *,
         random_state: int | None = None,
         unknowns: Unknowns = "fallback",
