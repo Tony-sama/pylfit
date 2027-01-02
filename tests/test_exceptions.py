@@ -59,5 +59,5 @@ def test_an_unreachable_max_rules_warns_a_pylfit_warning():
     dataset = Dataset(pd.DataFrame(rows), features=["a"], targets=["y"])
     rules = [Rule.from_string(r) for r in ("y(0) :- a(0).", "y(1) :- a(1).")]
     with pytest.warns(PylfitWarning, match="meets max_rules") as record:
-        generalize(rules, dataset, max_rules=1)
+        generalize(dataset, rules, max_rules=1)
     assert [type(w.message) for w in record] == [PylfitWarning]

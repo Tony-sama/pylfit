@@ -32,6 +32,9 @@ version. A release that changes the file format says so here.
 
 ### Changed
 
+- `generalize(dataset, rules)` takes the dataset first, like `coverage`
+  and the models; 1.0.0a1 took the rules first. The old order raises
+  `TypeError` and names the new one.
 - Requires NumPy 2.3 or later, up from 2.2: NumPy 2.2 left the
   two-year support window that pylfit follows on 2026-12-08.
 - `verbose=True` prints less: from 100 seconds into a stage, a line for
@@ -49,8 +52,8 @@ version. A release that changes the file format says so here.
   data needs, and return a rule without conditions.
 - `generalize` returns rules that print the same, possible with a
   feature named like `a(1), b`, in the same order on every run.
-- `generalize` names the mistake when it gets the dataset before the
-  rules, or a rule that tests a target or concludes on a feature.
+- `generalize` names the mistake in a rule that tests a target or
+  concludes on a feature; it said the variable was not in the dataset.
 - The time left that `verbose=True` prints follows the recent rate: on
   a `GULA` fit that slows down as it goes, it stayed far too low.
 - `BruteForce.fit(..., verbose=True)` no longer raises `ValueError` on

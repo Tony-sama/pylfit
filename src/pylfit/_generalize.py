@@ -242,27 +242,29 @@ def _generalize(rule: Rule, rows: _Rows, alpha: float) -> Rule:
     return Rule(rule.head, {})
 
 
-def _checked_rules(rules: Iterable[Rule], dataset: Dataset) -> list[Rule]:
-    """``generalize``'s ``rules`` and ``dataset``, checked.
+def _checked_rules(dataset: Dataset, rules: Iterable[Rule]) -> list[Rule]:
+    """``generalize``'s ``dataset`` and ``rules``, checked.
 
     Args:
-        rules: ``generalize``'s argument.
         dataset: ``generalize``'s argument.
+        rules: ``generalize``'s argument.
 
     Returns:
         The rules, as a list.
 
     Raises:
-        TypeError: As ``generalize`` documents, for ``rules`` and
-            ``dataset``.
+        TypeError: As ``generalize`` documents, for ``dataset`` and
+            ``rules``.
         ValueError: If a rule concludes on a variable that is not a
             target of ``dataset`` or tests one that is not a feature of
             it.
     """
     given: object = rules  # checked as the caller may pass it
     if isinstance(given, Dataset):
-        # `coverage` and the models take the dataset first.
-        raise TypeError("generalize takes the rules first: generalize(rules, dataset)")
+        # The order of 1.0.0a1.
+        raise TypeError(
+            "generalize takes the dataset first: generalize(dataset, rules)"
+        )
     _check_dataset(dataset)
     if isinstance(given, str):
         raise TypeError("rules must be a collection of Rule, not a str")
@@ -289,8 +291,8 @@ def _checked_rules(rules: Iterable[Rule], dataset: Dataset) -> list[Rule]:
 
 
 def generalize(
-    rules: Iterable[Rule],
     dataset: Dataset,
+    rules: Iterable[Rule],
     *,
     alpha: float = 0.01,
     max_rules: int | None = None,
@@ -425,9 +427,9 @@ def generalize(
     ``alpha`` is 1: every p-value passes there, so no condition goes.
 
     Args:
+        dataset: The rows that decide which conditions are needed.
         rules: The rules to generalize, from any algorithm or written by
             hand.
-        dataset: The rows that decide which conditions are needed.
         alpha: The significance level of each test, above 0 and at most
             1; with ``max_rules``, the largest one tried.
         max_rules: The most rules to return, every target together, at
@@ -438,13 +440,11 @@ def generalize(
         is more general than another of its head.
 
     Raises:
-        TypeError: If ``rules`` is not iterable, is a single ``str``, is
-            a ``Dataset`` (the arguments swapped: ``coverage`` and the
-            models take the dataset first), or holds something other
-            than a ``Rule``, ``dataset`` is not a
-            ``Dataset``, ``alpha`` is not a number, or ``max_rules`` is
-            not an integer (NumPy numbers count as numbers and
-            integers).
+        TypeError: If ``dataset`` is not a ``Dataset``, ``rules`` is not
+            iterable, is a single ``str``, is a ``Dataset`` (the
+            arguments swapped), or holds something other than a
+            ``Rule``, ``alpha`` is not a number, or ``max_rules`` is not
+            an integer (NumPy numbers count as numbers and integers).
         ValueError: If ``alpha`` is not above 0 and at most 1,
             ``max_rules`` is below 1, or a rule concludes on a variable
             that is not a target of ``dataset`` or tests one that is not
@@ -459,10 +459,10 @@ def generalize(
         >>> from pylfit import Dataset, Rule, generalize
         >>> rows = [{"a": a, "b": b, "y": a} for a in "01" for b in "01"] * 5
         >>> dataset = Dataset(pd.DataFrame(rows), features=["a", "b"], targets=["y"])
-        >>> generalize([Rule.from_string("y(1) :- a(1), b(0).")], dataset)
+        >>> generalize(dataset, [Rule.from_string("y(1) :- a(1), b(0).")])
         [Rule(head=('y', '1'), body={'a': '1'})]
     """
-    rules = _checked_rules(rules, dataset)
+    rules = _checked_rules(dataset, rules)
     level: object = alpha  # checked as the caller may pass it
     if isinstance(level, bool) or not isinstance(level, numbers.Real):
         raise TypeError(f"alpha must be a number, got {alpha!r}")

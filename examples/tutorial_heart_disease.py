@@ -194,7 +194,7 @@ def fit_and_score(
     dataset = Dataset(train, features=features, targets=[TARGET])
     rules = algorithm.fit(dataset)
     if generalized:
-        rules = generalize(rules, dataset)
+        rules = generalize(dataset, rules)
     model = WeightedRuleSetModel(dataset, rules)
     model.domain = domain
     seconds = time.perf_counter() - start
@@ -312,7 +312,7 @@ for rule in rules:
 # -------------------------------------
 #
 # ``GULA``'s rules fit every training patient, so many carry conditions
-# that only dodge a few patients. ``generalize(rules, dataset)`` drops,
+# that only dodge a few patients. ``generalize(dataset, rules)`` drops,
 # one at a time, each condition the training patients do not need: a
 # condition is needed when, among the patients matching the rest of the
 # rule, those it holds for have the rule's conclusion significantly more
@@ -323,7 +323,7 @@ for rule in rules:
 #
 # .. code-block:: python
 #
-#     rules = generalize(GULA.fit(dataset), dataset)
+#     rules = generalize(dataset, GULA.fit(dataset))
 #     model = WeightedRuleSetModel(dataset, rules)
 
 general, _, _ = fit_and_score("GULA, generalized", GULA, generalized=True)
@@ -375,7 +375,7 @@ for text in (
 
 # %%
 # For a model of a given size,
-# ``generalize(rules, dataset, max_rules=20)`` lowers ``alpha`` until at
+# ``generalize(dataset, rules, max_rules=20)`` lowers ``alpha`` until at
 # most 20 rules are left. Over ten seeds, ``alpha`` from 0.0001 to 0.2
 # keeps 16 to 98 of ``GULA``'s rules and the accuracy stays at 0.80 to
 # 0.82, so the size is yours to choose.

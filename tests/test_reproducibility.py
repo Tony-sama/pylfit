@@ -140,7 +140,7 @@ def main():
                 json.dump(payload, file)
             error(lambda: model_class.from_file(path))
         out.append(repr(coverage(dataset, learned["gula_support"])))
-        out.append(repr(generalize(learned["gula_support"], dataset, alpha=0.5)))
+        out.append(repr(generalize(dataset, learned["gula_support"], alpha=0.5)))
         # Two rules with the same text: a feature is named "a(1), b".
         twins = pd.DataFrame(
             [
@@ -156,7 +156,7 @@ def main():
             Rule(("y", "1"), {"a": "1", "b": "1"}),
             Rule(("y", "1"), {"a(1), b": "1"}),
         ]
-        out.append(repr(generalize(twin_rules, twins_dataset)))
+        out.append(repr(generalize(twins_dataset, twin_rules)))
         # Nested pairs whose order changes the result: settled by text.
         nested = pd.DataFrame(
             {"a": ["0", "0"], "b": ["0", "1"], "c": ["1", "1"], "y": ["1", "1"]}
@@ -170,7 +170,7 @@ def main():
             )
         ]
         nested_dataset = Dataset(nested, features=["a", "b", "c"], targets=["y"])
-        out.append(repr(generalize(nested_rules, nested_dataset, alpha=1)))
+        out.append(repr(generalize(nested_dataset, nested_rules, alpha=1)))
         out.append(repr(rule_recovery(learned["gula"], learned["pride"])))
         out.append(
             repr(rule_recovery(learned["gula"], learned["pride"], states.dropna()))

@@ -123,34 +123,34 @@ def _rule(text: str) -> Rule:
 
 def test_an_unneeded_condition_is_dropped(dataset):
     rules = [_rule("y(1) :- a(1), b(1), c(0).")]
-    assert generalize(rules, dataset) == [_rule("y(1) :- a(1).")]
+    assert generalize(dataset, rules) == [_rule("y(1) :- a(1).")]
 
 
 def test_every_head_is_generalized(dataset):
     rules = [_rule("z(1) :- a(0), b(1)."), _rule("y(0) :- a(0), c(1).")]
     expected = [_rule("y(0) :- a(0)."), _rule("z(1) :- b(1).")]
-    assert generalize(rules, dataset) == expected
+    assert generalize(dataset, rules) == expected
 
 
 def test_a_rule_with_no_needed_condition_is_dropped_beside_another(dataset):
     rules = [_rule("y(1) :- b(1), c(1)."), _rule("y(1) :- a(1), b(0).")]
-    assert generalize(rules, dataset) == [_rule("y(1) :- a(1).")]
+    assert generalize(dataset, rules) == [_rule("y(1) :- a(1).")]
 
 
 def test_a_rule_with_no_needed_condition_is_kept_alone_with_no_condition(dataset):
-    assert generalize([_rule("y(1) :- b(1), c(1).")], dataset) == [_rule("y(1) :- .")]
+    assert generalize(dataset, [_rule("y(1) :- b(1), c(1).")]) == [_rule("y(1) :- .")]
 
 
 def test_a_value_keeps_a_rule_when_its_only_rule_needs_no_condition(dataset):
     # y(0) :- b(0) needs no condition, y(1) :- a(1) does: y=0 keeps a
     # rule to vote with, so the y(1) rules do not win every vote.
     rules = [_rule("y(0) :- b(0)."), _rule("y(1) :- a(1), c(0).")]
-    assert generalize(rules, dataset) == [_rule("y(0) :- ."), _rule("y(1) :- a(1).")]
+    assert generalize(dataset, rules) == [_rule("y(0) :- ."), _rule("y(1) :- a(1).")]
 
 
 def test_rules_that_become_the_same_are_merged(dataset):
     rules = [_rule("y(1) :- a(1), b(1)."), _rule("y(1) :- a(1), b(0), c(1).")]
-    assert generalize(rules, dataset) == [_rule("y(1) :- a(1).")]
+    assert generalize(dataset, rules) == [_rule("y(1) :- a(1).")]
 
 
 def test_an_unknown_value_matches_no_condition():
@@ -159,8 +159,8 @@ def test_an_unknown_value_matches_no_condition():
     # The unknown rows hold y=1 but not a=1, so a=1 does not raise the
     # rate of y=1 enough to be needed: 10 of 10 against 30 of 40,
     # p 0.08.
-    assert generalize([_rule("y(1) :- a(1).")], dataset) == [_rule("y(1) :- .")]
-    assert generalize([_rule("y(1) :- a(1).")], dataset, alpha=0.1) == [
+    assert generalize(dataset, [_rule("y(1) :- a(1).")]) == [_rule("y(1) :- .")]
+    assert generalize(dataset, [_rule("y(1) :- a(1).")], alpha=0.1) == [
         _rule("y(1) :- a(1).")
     ]
 
@@ -172,13 +172,13 @@ def test_an_unknown_target_value_is_no_negative_example():
     rows += [{"a": "0", "y": "0"}] * 3
     dataset = Dataset(pd.DataFrame(rows), features=["a"], targets=["y"])
     rules = [_rule("y(1) :- a(1).")]
-    assert generalize(rules, dataset, alpha=0.1) == rules
+    assert generalize(dataset, rules, alpha=0.1) == rules
 
 
 def test_a_value_the_dataset_lacks_matches_no_row(dataset):
     # A holdout split may lack a value the rules were learned with: the
     # condition is dropped, and the model refusing it takes the result.
-    rules = generalize([_rule("y(1) :- a(1), b(2).")], dataset)
+    rules = generalize(dataset, [_rule("y(1) :- a(1), b(2).")])
     assert rules == [_rule("y(1) :- a(1).")]
     WeightedRuleSetModel(dataset, rules)
 
@@ -187,24 +187,24 @@ def test_two_values_the_dataset_lacks_leave_the_condition_it_needs(dataset):
     # With two, no row matches the rest of any condition: every
     # condition ties at p = 1 on 0 rows, and variable order dropped
     # a(1) first, the one the data needs.
-    rules = generalize([_rule("y(1) :- a(1), b(2), c(2).")], dataset)
+    rules = generalize(dataset, [_rule("y(1) :- a(1), b(2), c(2).")])
     assert rules == [_rule("y(1) :- a(1).")]
 
 
 def test_a_head_value_the_dataset_lacks_loses_its_rule(dataset):
     # No row to need a condition, and no model would take the rule.
     rules = [_rule("y(2) :- a(1)."), _rule("y(1) :- a(1), b(1).")]
-    found = generalize(rules, dataset)
+    found = generalize(dataset, rules)
     assert found == [_rule("y(1) :- a(1).")]
     WeightedRuleSetModel(dataset, found)
 
 
 def test_only_rules_of_a_head_value_the_dataset_lacks_leave_none(dataset):
-    assert generalize([_rule("y(2) :- a(1)."), _rule("y(2) :- .")], dataset) == []
+    assert generalize(dataset, [_rule("y(2) :- a(1)."), _rule("y(2) :- .")]) == []
 
 
 def test_the_rules_build_a_model(dataset):
-    rules = generalize([_rule("y(1) :- a(1), b(1).")], dataset)
+    rules = generalize(dataset, [_rule("y(1) :- a(1), b(1).")])
     model = WeightedRuleSetModel(dataset, rules)
     assert model.get_score(_rule("y(1) :- a(1).")) == (20, 0)
 
@@ -212,18 +212,18 @@ def test_the_rules_build_a_model(dataset):
 @pytest.mark.parametrize("alpha", [0, -0.1, 1.5])
 def test_an_alpha_outside_0_to_1_is_refused(dataset, alpha):
     with pytest.raises(ValueError, match="alpha must be above 0"):
-        generalize([], dataset, alpha=alpha)
+        generalize(dataset, [], alpha=alpha)
 
 
 @pytest.mark.parametrize("alpha", [True, "0.01", None])
 def test_an_alpha_that_is_not_a_number_is_refused(dataset, alpha):
     with pytest.raises(TypeError, match="alpha must be a number"):
-        generalize([], dataset, alpha=alpha)
+        generalize(dataset, [], alpha=alpha)
 
 
 def test_alpha_1_keeps_every_condition(dataset):
     rule = _rule("y(1) :- a(1), b(1), c(0).")
-    assert generalize([rule], dataset, alpha=1) == [rule]
+    assert generalize(dataset, [rule], alpha=1) == [rule]
 
 
 # SPEC: GEN-7
@@ -240,7 +240,7 @@ def test_a_rule_off_the_targets_and_features_is_refused(dataset, text, match):
     # A target in a body, or a feature in a head, is in the dataset: the
     # message names the role.
     with pytest.raises(ValueError, match=match):
-        generalize([_rule(text)], dataset)
+        generalize(dataset, [_rule(text)])
 
 
 @pytest.mark.parametrize(
@@ -253,15 +253,15 @@ def test_a_rule_off_the_targets_and_features_is_refused(dataset, text, match):
 )
 def test_wrong_types_are_refused(dataset, rules, dataset_ok, match):
     with pytest.raises(TypeError, match=match):
-        generalize(rules, dataset if dataset_ok else "data")
+        generalize(dataset if dataset_ok else "data", rules)
 
 
 def test_swapped_arguments_are_named(dataset):
-    # `coverage` and the models take the dataset first; the plain check
-    # said "expected a Dataset, got list" to a caller who passed one.
+    # 1.0.0a1 took the rules first; the plain check says "expected a
+    # Dataset, got list" to a caller who passed one.
     rules = [_rule("y(1) :- a(1).")]
-    with pytest.raises(TypeError, match=r"rules first: generalize\(rules, dataset\)"):
-        generalize(dataset, rules)
+    with pytest.raises(TypeError, match=r"dataset first: generalize\(dataset, rules\)"):
+        generalize(rules, dataset)
 
 
 def _nested(both: int, *, constant: bool = False) -> Dataset:
@@ -298,15 +298,15 @@ NESTED = [_rule("y(1) :- a(1)."), _rule("y(1) :- a(1), b(1).")]
 def test_a_narrow_rule_needed_among_the_broad_rules_rows_replaces_it():
     # 20 of 20 against 12 of 20, p 0.0016, times the 2 values b could
     # take.
-    assert generalize(NESTED, _nested(12)) == NESTED[1:]
+    assert generalize(_nested(12), NESTED) == NESTED[1:]
 
 
 def test_the_narrow_test_counts_every_condition_it_could_have_added():
     # p 0.0042, the same table as b(1)'s own test in the narrow rule,
     # which keeps it: times 2, the values of b, it passes; times 3, b's
     # or c's one value, it fails, though c holds no information.
-    assert generalize(NESTED, _nested(13)) == NESTED[1:]
-    assert generalize(NESTED, _nested(13, constant=True)) == NESTED[:1]
+    assert generalize(_nested(13), NESTED) == NESTED[1:]
+    assert generalize(_nested(13, constant=True), NESTED) == NESTED[:1]
 
 
 def test_the_narrow_test_counts_rules_two_conditions_longer():
@@ -328,8 +328,8 @@ def test_the_narrow_test_counts_rules_two_conditions_longer():
         df, features=["a", "b", "c", "d"], targets=["y"], assume_nondeterministic=True
     )
     narrow = _rule("y(1) :- a(1), b(1), c(1).")
-    assert generalize([narrow], dataset) == [narrow]
-    assert generalize([_rule("y(1) :- a(1)."), narrow], dataset) == [
+    assert generalize(dataset, [narrow]) == [narrow]
+    assert generalize(dataset, [_rule("y(1) :- a(1)."), narrow]) == [
         _rule("y(1) :- a(1).")
     ]
 
@@ -338,7 +338,7 @@ def test_a_narrow_rule_at_exactly_the_level_is_kept():
     # alpha is _nested(13)'s p-value times 2: the test is
     # p * 2 <= alpha.
     alpha = 2 * fisher_greater(20, 0, 13, 7)
-    assert generalize(NESTED, _nested(13), alpha=alpha) == NESTED[1:]
+    assert generalize(_nested(13), NESTED, alpha=alpha) == NESTED[1:]
 
 
 def test_a_pair_that_lost_a_rule_already_is_skipped():
@@ -359,7 +359,7 @@ def test_a_pair_that_lost_a_rule_already_is_skipped():
     )
     rules = [_rule("y(1) :- a(1)."), _rule("y(1) :- b(1).")]
     narrow = _rule("y(1) :- a(1), b(1).")
-    assert generalize([*rules, narrow], dataset, alpha=0.05) == rules
+    assert generalize(dataset, [*rules, narrow], alpha=0.05) == rules
 
 
 def test_no_rule_is_more_general_than_another_of_its_head():
@@ -371,7 +371,7 @@ def test_no_rule_is_more_general_than_another_of_its_head():
     dataset = Dataset(
         frame, features=list("abcde"), targets=["y"], assume_nondeterministic=True
     )
-    rules = generalize(GULA.fit(dataset), dataset, alpha=0.2)
+    rules = generalize(dataset, GULA.fit(dataset), alpha=0.2)
     assert len(rules) > 2
     for broad, narrow in itertools.permutations(rules, 2):
         assert not broad.is_more_general_than(narrow), (broad, narrow)
@@ -421,8 +421,8 @@ def weak_and_strong() -> Dataset:
 
 def test_max_rules_lowers_alpha_until_the_cap_holds(weak_and_strong):
     rules = [_rule("y(1) :- a(1)."), _rule("y(1) :- c(1).")]
-    assert generalize(rules, weak_and_strong) == rules
-    assert generalize(rules, weak_and_strong, max_rules=1) == rules[:1]
+    assert generalize(weak_and_strong, rules) == rules
+    assert generalize(weak_and_strong, rules, max_rules=1) == rules[:1]
 
 
 def test_max_rules_searches_alpha_on_a_log_scale():
@@ -430,8 +430,8 @@ def test_max_rules_searches_alpha_on_a_log_scale():
     # between them. Halving 0.01 ten times only reaches 1e-5.
     dataset = Dataset(_weak_and_strong(19), features=["a", "c"], targets=["y"])
     rules = [_rule("y(1) :- a(1)."), _rule("y(1) :- c(1).")]
-    assert generalize(rules, dataset) == rules
-    assert generalize(rules, dataset, max_rules=1) == rules[:1]
+    assert generalize(dataset, rules) == rules
+    assert generalize(dataset, rules, max_rules=1) == rules[:1]
 
 
 def test_max_rules_search_takes_enough_steps():
@@ -449,8 +449,8 @@ def test_max_rules_search_takes_enough_steps():
     ]
     dataset = Dataset(pd.DataFrame(rows), features=["a", "c", "e"], targets=["y"])
     rules = [_rule("y(1) :- a(1)."), _rule("y(1) :- c(1)."), _rule("y(1) :- e(1).")]
-    assert generalize(rules, dataset) == rules
-    assert generalize(rules, dataset, max_rules=2) == rules[:2]
+    assert generalize(dataset, rules) == rules
+    assert generalize(dataset, rules, max_rules=2) == rules[:2]
 
 
 def test_max_rules_tries_no_level_above_alpha(weak_and_strong, monkeypatch):
@@ -465,7 +465,7 @@ def test_max_rules_tries_no_level_above_alpha(weak_and_strong, monkeypatch):
 
     monkeypatch.setattr(_generalize_module, "_generalize_all", recording)
     rules = [_rule("y(1) :- a(1)."), _rule("y(1) :- c(1).")]
-    generalize(rules, weak_and_strong, alpha=0.01, max_rules=1)
+    generalize(weak_and_strong, rules, alpha=0.01, max_rules=1)
     assert len(tried) > 2
     assert max(tried) == 0.01
 
@@ -476,8 +476,8 @@ def test_max_rules_already_met_changes_nothing(weak_and_strong):
     # itself, would drop it.
     rules = [_rule("y(1) :- a(1)."), _rule("y(1) :- c(1).")]
     alpha = fisher_greater(15, 5, 5, 15)
-    assert generalize(rules, weak_and_strong, alpha=alpha) == rules
-    assert generalize(rules, weak_and_strong, alpha=alpha, max_rules=2) == rules
+    assert generalize(weak_and_strong, rules, alpha=alpha) == rules
+    assert generalize(weak_and_strong, rules, alpha=alpha, max_rules=2) == rules
 
 
 def test_max_rules_counts_every_target_together():
@@ -486,8 +486,8 @@ def test_max_rules_counts_every_target_together():
     frame = _weak_and_strong().assign(z=lambda f: f["y"])
     dataset = Dataset(frame, features=["a", "c"], targets=["y", "z"])
     rules = [_rule("y(1) :- a(1)."), _rule("y(1) :- c(1)."), _rule("z(1) :- a(1).")]
-    assert generalize(rules, dataset) == rules
-    assert generalize(rules, dataset, max_rules=2) == [rules[0], rules[2]]
+    assert generalize(dataset, rules) == rules
+    assert generalize(dataset, rules, max_rules=2) == [rules[0], rules[2]]
 
 
 # SPEC: GEN-5
@@ -496,7 +496,7 @@ def test_max_rules_out_of_reach_warns_and_returns_the_floor_rules():
     dataset = Dataset(pd.DataFrame(rows), features=["a"], targets=["y"])
     rules = [_rule("y(0) :- a(0)."), _rule("y(1) :- a(1).")]
     with pytest.warns(PylfitWarning, match="no alpha down to 1e-12 meets") as record:
-        assert generalize(rules, dataset, max_rules=1) == rules
+        assert generalize(dataset, rules, max_rules=1) == rules
     assert record[0].filename == __file__
 
 
@@ -506,25 +506,25 @@ def test_an_alpha_below_1e_12_is_the_lowest_tried():
     dataset = Dataset(pd.DataFrame(rows), features=["a"], targets=["y"])
     rules = [_rule("y(0) :- a(0)."), _rule("y(1) :- a(1).")]
     with pytest.warns(PylfitWarning, match="no alpha down to 1e-13 meets"):
-        generalize(rules, dataset, alpha=1e-13, max_rules=1)
+        generalize(dataset, rules, alpha=1e-13, max_rules=1)
 
 
 @pytest.mark.parametrize("max_rules", [0, -1])
 def test_a_max_rules_below_1_is_refused(dataset, max_rules):
     with pytest.raises(ValueError, match="max_rules must be at least 1"):
-        generalize([], dataset, max_rules=max_rules)
+        generalize(dataset, [], max_rules=max_rules)
 
 
 @pytest.mark.parametrize("max_rules", [True, 1.5, "2"])
 def test_a_max_rules_that_is_not_an_int_is_refused(dataset, max_rules):
     with pytest.raises(TypeError, match="max_rules must be an int"):
-        generalize([], dataset, max_rules=max_rules)
+        generalize(dataset, [], max_rules=max_rules)
 
 
 def test_numpy_numbers_are_accepted(weak_and_strong):
     rules = [_rule("y(1) :- a(1)."), _rule("y(1) :- c(1).")]
     capped = generalize(
-        rules, weak_and_strong, alpha=np.float32(0.01), max_rules=np.int64(1)
+        weak_and_strong, rules, alpha=np.float32(0.01), max_rules=np.int64(1)
     )
     assert capped == rules[:1]
 
@@ -568,7 +568,7 @@ def test_the_result_is_sorted_distinct_and_cut_from_the_given_rules(
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", PylfitWarning)
         found = generalize(
-            rules, _case_dataset(frame), alpha=alpha, max_rules=max_rules
+            _case_dataset(frame), rules, alpha=alpha, max_rules=max_rules
         )
     assert found == sorted(set(found), key=str)
     for rule in found:
@@ -582,7 +582,7 @@ def test_the_result_is_sorted_distinct_and_cut_from_the_given_rules(
 def test_each_head_the_data_holds_keeps_a_rule_and_none_is_broader(seed, alpha):
     frame, rules = _random_case(seed)
     dataset = _case_dataset(frame)
-    found = generalize(rules, dataset, alpha=alpha)
+    found = generalize(dataset, rules, alpha=alpha)
     held = {rule.head for rule in rules if rule.head[1] in dataset.domain("y")}
     assert held <= {rule.head for rule in found}
     assert not any(a.is_more_general_than(b) for a in found for b in found)
@@ -593,7 +593,7 @@ def test_each_head_the_data_holds_keeps_a_rule_and_none_is_broader(seed, alpha):
 def test_below_alpha_1_rules_match_a_positive_and_build_a_model(seed, alpha):
     frame, rules = _random_case(seed)
     dataset = _case_dataset(frame)
-    found = generalize(rules, dataset, alpha=alpha)
+    found = generalize(dataset, rules, alpha=alpha)
     for rule in found:
         if rule.body:
             assert any(rule.matches(row) for row in dataset.positives(*rule.head))
@@ -605,16 +605,16 @@ def test_below_alpha_1_rules_match_a_positive_and_build_a_model(seed, alpha):
 @pytest.mark.parametrize(("seed", "alpha"), CASES)
 def test_the_order_of_rules_and_rows_changes_nothing(seed, alpha):
     frame, rules = _random_case(seed)
-    found = generalize(rules, _case_dataset(frame), alpha=alpha)
+    found = generalize(_case_dataset(frame), rules, alpha=alpha)
     shuffled = rules[::-1] + rules[:3]
     rows = frame.sample(frac=1, random_state=seed)
-    assert generalize(shuffled, _case_dataset(rows), alpha=alpha) == found
+    assert generalize(_case_dataset(rows), shuffled, alpha=alpha) == found
 
 
 # SPEC: GEN-5
 def test_a_cap_that_is_met_gives_no_warning(weak_and_strong, recwarn):
     rules = [_rule("y(1) :- a(1)."), _rule("y(1) :- c(1).")]
-    assert len(generalize(rules, weak_and_strong, max_rules=1)) == 1
+    assert len(generalize(weak_and_strong, rules, max_rules=1)) == 1
     assert not recwarn.list
 
 
@@ -622,7 +622,7 @@ def test_a_cap_that_is_met_gives_no_warning(weak_and_strong, recwarn):
 @pytest.mark.parametrize("seed", range(25))
 def test_alpha_1_returns_only_given_rules(seed):
     frame, rules = _random_case(seed)
-    assert set(generalize(rules, _case_dataset(frame), alpha=1)) <= set(rules)
+    assert set(generalize(_case_dataset(frame), rules, alpha=1)) <= set(rules)
 
 
 # SPEC: GEN-6
@@ -630,7 +630,7 @@ def test_a_cap_can_leave_the_given_rules_at_alpha_1(dataset):
     # Which is why the promise is without max_rules: the search lowers
     # alpha.
     rules = [_rule("y(1) :- a(1), b(0)."), _rule("y(1) :- a(1), b(1).")]
-    assert generalize(rules, dataset, alpha=1, max_rules=1) == [_rule("y(1) :- a(1).")]
+    assert generalize(dataset, rules, alpha=1, max_rules=1) == [_rule("y(1) :- a(1).")]
 
 
 def test_extensions_counts_every_choice_of_features_and_values():
@@ -653,7 +653,7 @@ def test_a_tie_drops_the_first_condition_in_variable_order():
     dataset = Dataset(df, features=["a", "b", "c"], targets=["y"])
     rule = Rule.from_string("y(1) :- a(0), b(1), c(1).")
     # Each condition's p-value is 1/2: above 0.45, so one goes.
-    assert generalize([rule], dataset, alpha=0.45) == [
+    assert generalize(dataset, [rule], alpha=0.45) == [
         Rule.from_string("y(1) :- c(1).")
     ]
 
@@ -664,7 +664,7 @@ def test_a_condition_at_exactly_alpha_is_kept():
     df = pd.DataFrame(rows, columns=["a", "y"])
     dataset = Dataset(df, features=["a"], targets=["y"], assume_nondeterministic=True)
     rule = Rule.from_string("y(1) :- a(1).")
-    assert generalize([rule], dataset) == [rule]
+    assert generalize(dataset, [rule]) == [rule]
 
 
 def test_a_tie_between_equal_p_values_keeps_the_rule_matching_the_most_rows():
@@ -685,7 +685,7 @@ def test_a_tie_between_equal_p_values_keeps_the_rule_matching_the_most_rows():
         df, features=["a", "b"], targets=["y"], assume_nondeterministic=True
     )
     rule = Rule.from_string("y(1) :- a(1), b(1).")
-    assert generalize([rule], dataset, alpha=0.3) == [Rule.from_string("y(1) :- a(1).")]
+    assert generalize(dataset, [rule], alpha=0.3) == [Rule.from_string("y(1) :- a(1).")]
 
 
 @pytest.mark.parametrize("order", [1, -1], ids=["as written", "reversed"])
@@ -699,6 +699,6 @@ def test_nested_pairs_are_settled_in_order_of_their_text(order):
         Rule.from_string("y(1) :- a(0), c(1)."),
         Rule.from_string("y(1) :- a(0), b(1), c(1)."),
     ]
-    assert generalize(rules[::order], dataset, alpha=1) == [
+    assert generalize(dataset, rules[::order], alpha=1) == [
         Rule.from_string("y(1) :- a(0), c(1).")
     ]

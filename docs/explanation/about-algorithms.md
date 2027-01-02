@@ -543,7 +543,7 @@ chain of such pairs keeps neither.
 >>> rules = GULA.fit(dataset)
 >>> [rule.to_string() for rule in rules if rule.head == ("y", "1")]
 ['y(1) :- a(1), b(1).', 'y(1) :- a(1), c(1).', 'y(1) :- a(1), d(1).']
->>> [rule.to_string() for rule in generalize(rules, dataset)]
+>>> [rule.to_string() for rule in generalize(dataset, rules)]
 ['y(0) :- a(0).', 'y(1) :- a(1).']
 
 ```
