@@ -63,8 +63,10 @@ ValueError: float columns are not supported (not categorical): ['age']. Discreti
 Use the same bins on the data you later predict on: a value the model
 never saw is an error, not a guess. Same bins are not always enough: a
 bin no training row fell into is not in the model's domain either, so
-add it with `model.domain = ...` if new data may land there. Keep the
-binning in one function, and call it on both:
+add it if new data may land there, by assigning the model all its
+domains anew: `model.domains = {**model.domains, "age": labels}`,
+with `labels` the list of every bin's label. Keep the binning in one function, and call
+it on both:
 
 ```pycon
 >>> def prepare(frame):
@@ -322,4 +324,4 @@ Two more help with a slow fit:
 | `target column(s) must not be included in prediction input` | Pass only the feature columns, for example `df[model.features]`. |
 | `unexpected column(s), not part of the trained features` | A column such as an `id` that `Dataset` ignored. Pass only `df[model.features]`. |
 | `state has no entry for feature(s)` | A state passed as a `dict` lacks a feature. Add it, with `None` if its value is unknown. |
-| `out-of-domain value(s) for feature` | A value the model never saw. Bin new data with the same bins, or widen `model.domain`. |
+| `out-of-domain value(s) for feature` | A value the model never saw. Bin new data with the same bins, or widen `model.domains`. |

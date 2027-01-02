@@ -245,7 +245,7 @@ def fit(train, features, targets, domain, **kw):
     rules = GULA.fit(dataset, min_support=1, warn_uncovered=False)
     seconds = time.perf_counter() - started
     model = WeightedRuleSetModel(dataset, rules)
-    model.domain = {
+    model.domains = {
         variable: {*values, *dataset.domain(variable)}
         for variable, values in domain.items()
     }

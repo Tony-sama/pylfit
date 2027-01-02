@@ -2,7 +2,7 @@
 
 Plain functions, not methods: ``RuleSetModel`` and, by inheritance,
 ``WeightedRuleSetModel`` call them with their own ``features``,
-``targets`` and ``domain``. ``pylfit_version`` also gives
+``targets`` and ``domains``. ``pylfit_version`` also gives
 ``pylfit.__version__``.
 """
 
@@ -190,7 +190,7 @@ def match_weight(
 #: How to fix an out-of-domain value, appended to its error.
 _WIDEN_DOMAIN = (
     ". If the value is valid, give the model every value first, for "
-    "example model.domain = full_dataset.domains, with full_dataset "
+    "example model.domains = full_dataset.domains, with full_dataset "
     "built from all your data"
 )
 
@@ -361,9 +361,9 @@ def validate_domain(
 ) -> dict[str, set[str]]:
     """Validates a candidate domain mapping and normalizes it to sets.
 
-    Shared by every concrete model whose ``domain`` property must cover
+    Shared by every concrete model whose ``domains`` property must cover
     exactly ``features + targets``, such as the setter of
-    ``RuleSetModel.domain``.
+    ``RuleSetModel.domains``.
 
     A ``str`` where the values should be is refused rather than split
     into its characters, and so is a value that is not a ``str``: rules
@@ -393,7 +393,7 @@ def validate_domain(
     """
     if not isinstance(value, Mapping):
         raise TypeError(
-            f"domain must be a mapping of variable to values, got "
+            f"domains must be a mapping of variable to values, got "
             f"{type(value).__name__}"
         )
     expected = set(features) | set(targets)
@@ -408,7 +408,7 @@ def validate_domain(
         if extra:
             problems.append("unexpected variable(s): " + ", ".join(extra))
         raise ValueError(
-            "domain must have exactly one entry per feature/target; "
+            "domains must have exactly one entry per feature/target; "
             + "; ".join(problems)
         )
     single = [

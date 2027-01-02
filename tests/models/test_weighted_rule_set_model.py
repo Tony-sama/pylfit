@@ -558,8 +558,8 @@ def test_models_with_same_rules_but_different_scores_are_unequal(
 def test_models_with_different_domain_are_unequal(toy_dataset, toy_rules):
     model_a = WeightedRuleSetModel(toy_dataset, toy_rules)
     model_b = WeightedRuleSetModel(toy_dataset, toy_rules)
-    model_b.domain = {
-        variable: [*values, "9"] for variable, values in model_b.domain.items()
+    model_b.domains = {
+        variable: [*values, "9"] for variable, values in model_b.domains.items()
     }
     assert model_a != model_b
 
@@ -768,7 +768,7 @@ def test_a_model_with_a_narrowed_feature_domain_round_trips(tmp_path):
         targets=["y"],
     )
     model = WeightedRuleSetModel(dataset, [Rule.from_string("y(1) :- a(1).")])
-    model.domain = {"a": ["1"], "y": ["0", "1"]}
+    model.domains = {"a": ["1"], "y": ["0", "1"]}
     assert model.value_frequencies == {"a": {"1": pytest.approx(2 / 3)}}
     path = tmp_path / "model.json"
     model.save(path)

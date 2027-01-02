@@ -102,7 +102,7 @@ def main():
             model = model_class(dataset, rules)
             out.append(repr(model))
             out.append(repr(model.rules))
-            out.append(repr(model.domain))
+            out.append(repr(model.domains))
             out.append(str(model))
             path = sys.argv[1] + model_class.__name__
             model.save(path)

@@ -93,67 +93,67 @@ def test_features_and_targets_are_read_only(toy_model, name):
 
 # SPEC: MODEL-1
 def test_domain_captured_from_dataset_at_construction(toy_model):
-    assert toy_model.domain == {
-        "a": ["0", "1"],
-        "b": ["0", "1"],
-        "c": ["0", "1"],
-        "y": ["0", "1"],
+    assert toy_model.domains == {
+        "a": ("0", "1"),
+        "b": ("0", "1"),
+        "c": ("0", "1"),
+        "y": ("0", "1"),
     }
 
 
 def test_domain_setter_takes_any_iterable_and_the_getter_sorts_it(toy_model):
-    toy_model.domain = {
+    toy_model.domains = {
         "a": ["2", "0", "1"],  # a list, out of order
         "b": {"0", "1"},
         "c": ("1", "0"),
         "y": {"0", "1"},
     }
-    assert toy_model.domain["a"] == ["0", "1", "2"]
-    assert toy_model.domain["c"] == ["0", "1"]
+    assert toy_model.domains["a"] == ("0", "1", "2")
+    assert toy_model.domains["c"] == ("0", "1")
 
 
 def test_domain_is_freely_overridable_after_construction(toy_model):
     # e.g. with the full population's domain, not just what an
     # unlucky training split happened to contain.
     broader = {
-        variable: [*values, "9"] for variable, values in toy_model.domain.items()
+        variable: [*values, "9"] for variable, values in toy_model.domains.items()
     }
-    toy_model.domain = broader
-    assert "9" in toy_model.domain["a"]
+    toy_model.domains = broader
+    assert "9" in toy_model.domains["a"]
 
 
 def test_domain_setter_rejects_a_missing_variable(toy_model):
-    incomplete = {k: v for k, v in toy_model.domain.items() if k != "c"}
+    incomplete = {k: v for k, v in toy_model.domains.items() if k != "c"}
     with pytest.raises(ValueError, match="missing variable"):
-        toy_model.domain = incomplete
+        toy_model.domains = incomplete
 
 
 def test_domain_setter_rejects_an_extra_variable(toy_model):
-    extra = dict(toy_model.domain)
+    extra = dict(toy_model.domains)
     extra["z"] = {"0"}
     with pytest.raises(ValueError, match="unexpected variable"):
-        toy_model.domain = extra
+        toy_model.domains = extra
 
 
 def test_domain_setter_rejects_a_str_instead_of_a_collection(toy_model):
-    bad = dict(toy_model.domain)
+    bad = dict(toy_model.domains)
     bad["a"] = "01"  # would otherwise be split into {"0", "1"}
     with pytest.raises(ValueError, match="'a' is given the str '01'"):
-        toy_model.domain = bad
+        toy_model.domains = bad
 
 
 def test_domain_setter_rejects_non_str_values(toy_model):
-    bad = dict(toy_model.domain)
+    bad = dict(toy_model.domains)
     bad["a"] = [0, 1]
     with pytest.raises(TypeError, match="'a' has non-str value"):
-        toy_model.domain = bad
+        toy_model.domains = bad
 
 
 def test_domain_setter_reports_missing_and_extra_together(toy_model):
-    bad = {k: v for k, v in toy_model.domain.items() if k != "c"}
+    bad = {k: v for k, v in toy_model.domains.items() if k != "c"}
     bad["z"] = {"0"}
     with pytest.raises(ValueError, match="missing variable") as excinfo:
-        toy_model.domain = bad
+        toy_model.domains = bad
     assert "unexpected variable" in str(excinfo.value)
 
 
@@ -620,8 +620,8 @@ def test_models_with_different_domain_are_unequal(toy_dataset, toy_rules):
     # a model's predictive behavior.
     model_a = RuleSetModel(toy_dataset, toy_rules)
     model_b = RuleSetModel(toy_dataset, toy_rules)
-    model_b.domain = {
-        variable: [*values, "9"] for variable, values in model_b.domain.items()
+    model_b.domains = {
+        variable: [*values, "9"] for variable, values in model_b.domains.items()
     }
     assert model_a != model_b
 
@@ -633,8 +633,8 @@ def test_models_with_same_domain_values_via_different_iterable_types_are_equal(
     # list of the same values shouldn't create a spurious inequality.
     model_a = RuleSetModel(toy_dataset, toy_rules)
     model_b = RuleSetModel(toy_dataset, toy_rules)
-    model_b.domain = {
-        variable: list(values) for variable, values in model_b.domain.items()
+    model_b.domains = {
+        variable: list(values) for variable, values in model_b.domains.items()
     }
     assert model_a == model_b
 
@@ -710,11 +710,11 @@ def test_a_rule_outside_the_model_is_rejected(toy_dataset, model_class, text, me
 
 def test_narrowing_the_domain_below_a_rule_is_rejected(toy_dataset):
     model = RuleSetModel(toy_dataset, [Rule.from_string("y(1) :- a(0).")])
-    narrowed = {variable: set(values) for variable, values in model.domain.items()}
+    narrowed = {variable: set(values) for variable, values in model.domains.items()}
     narrowed["a"] = {"1"}
     with pytest.raises(ValueError, match="'0' is not a value of 'a'"):
-        model.domain = narrowed
-    assert model.domain["a"] == ["0", "1"]
+        model.domains = narrowed
+    assert model.domains["a"] == ("0", "1")
 
 
 def test_loading_a_file_with_a_rule_outside_the_model_raises(toy_dataset, tmp_path):
@@ -739,12 +739,20 @@ def test_a_subclass_model_equals_one_of_its_own_class(toy_dataset):
 # --- Regression tests: one per fix ---
 
 
-def test_changing_the_returned_domain_changes_nothing_in_the_model(toy_model):
-    domain = toy_model.domain
-    domain["a"].append("9")
-    domain["y"] = []
-    assert toy_model.domain["a"] == ["0", "1"]
-    assert toy_model.domain["y"] == ["0", "1"]
+def test_domains_cannot_be_changed_in_place(toy_model):
+    # An edit that worked on a copy would be lost without a word.
+    with pytest.raises(AttributeError, match="append"):
+        toy_model.domains["a"].append("9")
+    with pytest.raises(TypeError, match="does not support item assignment"):
+        toy_model.domains["y"] = ("0",)
+
+
+def test_the_old_name_domain_is_refused_when_read_or_assigned(toy_model):
+    # Assigned to an ordinary object, it would be set and never read.
+    with pytest.raises(AttributeError, match="is now 'domains'"):
+        _ = toy_model.domain
+    with pytest.raises(AttributeError, match="is now 'domains'"):
+        toy_model.domain = {"a": ["0"]}
 
 
 def test_predict_takes_a_numpy_integer_seed(toy_model):
@@ -858,7 +866,7 @@ def test_equality_with_a_non_model_defers_to_the_other_operand(toy_model):
 # SPEC: MODEL-8
 def test_a_target_with_an_empty_domain_is_predicted_as_none(toy_dataset):
     model = RuleSetModel(toy_dataset, [])
-    model.domain = {**model.domain, "y": set()}
+    model.domains = {**model.domains, "y": set()}
     assert model.predict(pd.DataFrame([{"a": "0", "b": "0", "c": "0"}])) == [
         {"y": None}
     ]
@@ -954,7 +962,7 @@ def test_a_save_that_fails_leaves_the_file_as_it_was(tmp_path):
     path = tmp_path / "model.json"
     model.save(path)
     saved = path.read_bytes()
-    model.domain = {"a": ["0", "\udcff"], "y": ["0", "1"]}
+    model.domains = {"a": ["0", "\udcff"], "y": ["0", "1"]}
     with pytest.raises(UnicodeEncodeError):
         model.save(path)
     assert path.read_bytes() == saved
@@ -966,7 +974,7 @@ def test_save_does_not_depend_on_the_order_a_domain_was_assigned_in(tmp_path):
     dataset = Dataset(df, features=["a"], targets=["y"])
     first = RuleSetModel(dataset, [])
     second = RuleSetModel(dataset, [])
-    second.domain = {"y": ["0", "1"], "a": ["0", "1"]}
+    second.domains = {"y": ["0", "1"], "a": ["0", "1"]}
     first.save(tmp_path / "first.json")
     second.save(tmp_path / "second.json")
     assert first == second
@@ -1092,12 +1100,12 @@ def test_integer_column_labels_are_named_as_not_str():
 
 def test_a_domain_with_a_key_of_another_type_names_it(toy_model):
     with pytest.raises(ValueError, match="unexpected variable\\(s\\): 1"):
-        toy_model.domain = {**toy_model.domain, 1: {"x"}}
+        toy_model.domains = {**toy_model.domains, 1: {"x"}}
 
 
 def test_a_domain_that_is_not_a_mapping_is_a_type_error(toy_model):
-    with pytest.raises(TypeError, match="domain must be a mapping"):
-        toy_model.domain = [["0", "1"]]
+    with pytest.raises(TypeError, match="domains must be a mapping"):
+        toy_model.domains = [["0", "1"]]
 
 
 def test_from_file_refuses_a_file_that_is_not_an_object(tmp_path):
@@ -1135,7 +1143,7 @@ def test_a_state_mapping_may_hold_other_keys_a_dataframe_may_not(toy_model):
 
 def test_an_out_of_domain_value_says_how_to_allow_it(toy_model):
     frame = pd.DataFrame({"a": ["7"], "b": ["0"], "c": ["0"]})
-    with pytest.raises(ValueError, match=r"model\.domain = full_dataset\.domains,"):
+    with pytest.raises(ValueError, match=r"model\.domains = full_dataset\.domains,"):
         toy_model.predict(frame)
-    with pytest.raises(ValueError, match=r"model\.domain = full_dataset\.domains,"):
+    with pytest.raises(ValueError, match=r"model\.domains = full_dataset\.domains,"):
         toy_model.predict_proba({"a": "7", "b": "0", "c": "0"})

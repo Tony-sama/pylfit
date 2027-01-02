@@ -216,8 +216,8 @@ says otherwise. `generalize` MUST raise `ValueError` for any other
 
 - **MODEL-1.** A model's `rules` MUST be the distinct rules it was
   given, as a tuple sorted by text. Its `features`, `targets` and
-  `domain` MUST be those of the dataset it was built from, `domain`
-  until a new one is assigned.
+  `domains` MUST be those of the dataset it was built from, `domains`
+  until a new mapping is assigned.
 - **MODEL-2.** With `unknowns="strict"`,
   `RuleSetModel.predict_candidates` MUST give each target the sorted
   head values of the rules matching the state, or its whole domain if
@@ -250,10 +250,10 @@ says otherwise. `generalize` MUST raise `ValueError` for any other
   each row.
 - **MODEL-11.** Prediction MUST raise `ValueError` for a frame whose
   columns are not exactly the features, or for a value outside the
-  model's `domain`. A single state MUST raise `KeyError` for a missing
+  model's `domains`. A single state MUST raise `KeyError` for a missing
   feature and ignore other keys.
 - **MODEL-12.** Two models MUST be equal if and only if they have the
-  same class, features, targets, rules and domain, plus the same scores
+  same class, features, targets, rules and domains, plus the same scores
   and `value_frequencies` for `WeightedRuleSetModel`.
 
 ```pycon

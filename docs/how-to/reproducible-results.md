@@ -22,7 +22,7 @@ Shuffle with a seed, so every run trains and tests on the same rows:
 A split can leave a value only in the test rows, and `predict` raises
 on a value outside the model's domain, so whether the script runs at
 all would depend on the split. Set the model's domain from the whole
-table: `model.domain = Dataset(table, features=..., targets=...).domains`,
+table: `model.domains = Dataset(table, features=..., targets=...).domains`,
 as [Getting started](../getting-started.md#score-the-model) does.
 
 Set it the same way for every model you compare: `predict_proba`
@@ -92,8 +92,8 @@ example `df.sort_values(list(df.columns), ignore_index=True)`.
 
 Everything pylfit returns, prints or saves comes in the same order on
 every run: `fit` and `model.rules` give the rules sorted by text, and
-`Dataset.domain`, `model.domain` and `predict_candidates` give values
-as sorted lists.
+`Dataset.domain`, `model.domains` and `predict_candidates` give values
+in sorted order.
 
 ```pycon
 >>> from pylfit import GULA

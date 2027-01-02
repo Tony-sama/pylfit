@@ -177,7 +177,7 @@ built from. Give the model the domain of the whole table, not only of
 the training rows.
 
 ```pycon
->>> model.domain = dataset.domains
+>>> model.domains = dataset.domains
 
 ```
 

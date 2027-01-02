@@ -130,7 +130,7 @@ class WeightedRuleSetModel(RuleSetModel):
     The counts turn matches into likelihoods. Every rule of the model
     has them, counted in the dataset the model is built from;
     ``get_score`` reads one. ``features``, ``targets``, ``rules`` and
-    ``domain`` are inherited from ``RuleSetModel``. Equality also
+    ``domains`` are inherited from ``RuleSetModel``. Equality also
     compares the counts and ``value_frequencies``; a model is not
     hashable, as there.
 
@@ -140,7 +140,7 @@ class WeightedRuleSetModel(RuleSetModel):
             came from. The fallback prediction on a state with unknown
             values weighs a rule by them. A feature absent from it
             counts each value as equally likely. A value outside the
-            feature's current ``domain``, which no rule can test, is
+            feature's current domain, which no rule can test, is
             left out. Read-only.
 
     Examples:
@@ -709,7 +709,7 @@ class WeightedRuleSetModel(RuleSetModel):
         """Checks whether two models are equal in every attribute.
 
         Compares ``features``, ``targets``, ``rules``, the scores,
-        ``value_frequencies`` and ``domain`` — deliberately more than
+        ``value_frequencies`` and ``domains`` — deliberately more than
         just ``rules``, so two equal models are guaranteed to predict
         identically for any state. Models of different classes are never
         equal.

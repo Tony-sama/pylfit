@@ -20,7 +20,8 @@ import os
 import random
 from collections.abc import Iterable, Mapping
 from functools import cached_property
-from typing import Any, Self, overload
+from types import MappingProxyType
+from typing import Any, NoReturn, Self, overload
 
 import pandas as pd
 
@@ -42,11 +43,18 @@ from pylfit.models._helpers import (
 _MODEL_CLASSES = ("RuleSetModel", "WeightedRuleSetModel")
 
 
+#: Raised for a model's ``domain``, its attribute's name in 1.0.0a1.
+_DOMAIN_RENAMED = (
+    "a model's 'domain' is now 'domains'; to give it other values, assign "
+    "a whole mapping, model.domains = ..."
+)
+
+
 class RuleSetModel:
     """An unweighted set of rules: a match makes a value a candidate.
 
     Two models are equal (``==``) when their class, features, targets,
-    rules and domain are. A model is not hashable, since its ``domain``
+    rules and domains are. A model is not hashable, since its ``domains``
     can be reassigned: it can't go in a ``set`` or be a ``dict`` key.
 
     Attributes:
@@ -58,13 +66,14 @@ class RuleSetModel:
             with no duplicates. Fixed once the model is built: for other
             rules, build another model, for example
             ``RuleSetModel(dataset, rules)``.
-        domain: For each variable, features and targets alike, the
-            sorted list of values it may take. Captured from the dataset
-            at construction; you can assign another mapping afterward,
-            as long as every rule's values stay in it. The prediction
-            methods reject any input value outside its feature's domain
-            rather than read it as unknown: to predict a value the
-            dataset lacked, assign a domain that includes it.
+        domains: For each variable, features and targets alike, the
+            sorted ``tuple`` of values it may take. Captured from the
+            dataset at construction. It can't be edited in place, but
+            you can assign another mapping afterward, as long as every
+            rule's values stay in it. The prediction methods reject any
+            input value outside its feature's domain rather than read it
+            as unknown: to predict a value the dataset lacked, assign a
+            domain that includes it.
 
     Examples:
         >>> import pandas as pd
@@ -94,7 +103,7 @@ class RuleSetModel:
 
         Args:
             dataset: The dataset the rules come from, used only for its
-                ``features``, ``targets`` and ``domain``.
+                ``features``, ``targets`` and ``domains``.
             rules: The rules of the model. Duplicates are collapsed.
                 Pass an empty iterable for a model without rules; there
                 is no default.
@@ -126,10 +135,7 @@ class RuleSetModel:
                 "rule from its text."
             )
         self._rules: set[Rule] = set(given_rules)
-        self.domain = {
-            variable: dataset.domain(variable)
-            for variable in self._features + self._targets
-        }
+        self.domains = dataset.domains
 
     # --- Read-only views ---
 
@@ -167,17 +173,22 @@ class RuleSetModel:
     # --- Domain ---
 
     @property
-    def domain(self) -> dict[str, list[str]]:
-        """For each variable, the sorted list of values it may take, as a copy.
+    def domains(self) -> Mapping[str, tuple[str, ...]]:
+        """For each variable, the sorted values it may take, read-only.
 
-        Changing the copy changes nothing in the model: assign a new
-        mapping instead, which is validated first; see the setter.
+        Nothing in it can be changed in place: assign a new mapping
+        instead, which is validated first; see the setter.
         """
-        return {variable: sorted(values) for variable, values in self._domain.items()}
+        return MappingProxyType(
+            {
+                variable: tuple(sorted(values))
+                for variable, values in self._domain.items()
+            }
+        )
 
-    @domain.setter
-    def domain(self, value: Mapping[str, Iterable[str]]) -> None:
-        """Validates and stores a new domain mapping.
+    @domains.setter
+    def domains(self, value: Mapping[str, Iterable[str]]) -> None:
+        """Validates and stores a new domain for every variable.
 
         Any iterable of values is accepted; the getter returns each
         sorted.
@@ -199,6 +210,22 @@ class RuleSetModel:
         domain = validate_domain(self._features, self._targets, value)
         check_rules(self._rules, self._features, self._targets, domain)
         self._domain: dict[str, set[str]] = domain
+
+    @property
+    def domain(self) -> NoReturn:
+        """The name ``domains`` had in 1.0.0a1: refused, naming the new one.
+
+        Without it, ``model.domain = ...`` would set an attribute nothing
+        reads, and the model would keep its domains without a word.
+
+        :meta private:
+        """
+        raise AttributeError(_DOMAIN_RENAMED)
+
+    @domain.setter
+    def domain(self, _value: object) -> NoReturn:
+        """Refuses the assignment, as reading it does."""
+        raise AttributeError(_DOMAIN_RENAMED)
 
     # --- Prediction ---
 
@@ -571,14 +598,15 @@ class RuleSetModel:
     def save(self, path: str | os.PathLike[str]) -> None:
         """Saves this model to a JSON file.
 
-        The file records ``features``, ``targets``, ``domain`` and every
-        rule, plus the class that saved it, so ``from_file`` on a
-        different class refuses it. Each rule also gets a readable
-        ``display`` string, which ``from_file`` ignores. The file is
-        UTF-8, with names and values written as they are rather than
-        escaped. A name or value UTF-8 can't write, such as a lone
-        surrogate from a file decoded with ``surrogateescape``, raises
-        ``UnicodeEncodeError`` and leaves an existing file as it was.
+        The file records ``features``, ``targets``, ``domains`` (under
+        the key ``domain``) and every rule, plus the class that saved
+        it, so ``from_file`` on a different class refuses it. Each rule
+        also gets a readable ``display`` string, which ``from_file``
+        ignores. The file is UTF-8, with names and values written as
+        they are rather than escaped. A name or value UTF-8 can't write,
+        such as a lone surrogate from a file decoded with
+        ``surrogateescape``, raises ``UnicodeEncodeError`` and leaves an
+        existing file as it was.
 
         Args:
             path: Path of the JSON file to write. An existing file is
@@ -680,7 +708,7 @@ class RuleSetModel:
 
         Returns:
             A new instance of ``cls`` with the file's ``features``,
-            ``targets``, ``rules`` and ``domain``, plus any state the
+            ``targets``, ``rules`` and ``domains``, plus any state the
             subclass saves.
 
         Raises:
@@ -775,7 +803,7 @@ class RuleSetModel:
         model._rules = {model._load_rule(entry) for entry in payload["rules"]}
         # Assigned as read: the setter refuses a str where a collection
         # of values belongs, rather than splitting it into characters.
-        model.domain = payload["domain"]
+        model.domains = payload["domain"]
         model._load_extra(payload)
         return model
 
@@ -784,7 +812,7 @@ class RuleSetModel:
     def __eq__(self, other: object) -> bool:
         """Checks whether two models are equal in every attribute.
 
-        Compares ``features``, ``targets``, ``rules``, and ``domain``.
+        Compares ``features``, ``targets``, ``rules``, and ``domains``.
         Models of different classes are never equal: a
         ``WeightedRuleSetModel`` never equals a plain ``RuleSetModel``,
         even with identical rules, since one carries scores the other

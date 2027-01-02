@@ -25,7 +25,7 @@ Build it from an algorithm's rules and the dataset they came from:
 
 If you already have a `RuleSetModel`, build the weighted model from its
 rules, `WeightedRuleSetModel(dataset, rule_set.rules)`, and assign
-`rule_set.domain` to it too if you had widened that one.
+`rule_set.domains` to it too if you had widened that one.
 
 ## Read a rule's score
 

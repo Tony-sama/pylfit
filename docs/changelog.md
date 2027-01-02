@@ -38,6 +38,11 @@ version. A release that changes the file format says so here.
 - `Dataset.domains` is an attribute, no longer a method, and read-only:
   write `dataset.domains` where 1.0.0a1 took `dataset.domains()`. Its
   values are tuples, and it always holds every feature and target.
+- A model's `domain` is now `domains`, the name `Dataset` gives the same
+  mapping, and read-only: an edit in place, such as
+  `model.domain["a"].append("2")`, was lost silently and now raises.
+  Assigning a new mapping works as before. The old name raises
+  `AttributeError`. Saved files are unchanged.
 - Requires NumPy 2.3 or later, up from 2.2: NumPy 2.2 left the
   two-year support window that pylfit follows on 2026-12-08.
 - `verbose=True` prints less: from 100 seconds into a stage, a line for

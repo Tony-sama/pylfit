@@ -150,7 +150,7 @@ def main() -> None:
     # 4. Wrap the rules in something that can predict. See the module
     #    docstring for why weighted, and why the domain is widened.
     model = WeightedRuleSetModel(train_dataset, rules)
-    model.domain = Dataset(frame, features=features, targets=[TARGET]).domains
+    model.domains = Dataset(frame, features=features, targets=[TARGET]).domains
 
     # 5. Predict on data the model has never seen, and score it.
     predictions = model.predict(test[features], random_state=RANDOM_SEED)

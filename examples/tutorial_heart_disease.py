@@ -158,11 +158,11 @@ data.head()
 #
 # The patients are shuffled, a fifth of them are held out, and ``GULA``
 # and ``PRIDE`` learn from the rest. The model is given the values of
-# every patient (``model.domain``), so a bin only the held-out patients
+# every patient (``model.domains``), so a bin only the held-out patients
 # fall into is not an error.
 
 features = [column for column in data.columns if column != TARGET]
-domain = Dataset(data, features=features, targets=[TARGET]).domains
+domains = Dataset(data, features=features, targets=[TARGET]).domains
 print(
     f"{DATA_PATH.name}: {len(data)} patients, {len(features)} features, "
     f"{int(data[TARGET].astype(int).sum())} with disease"
@@ -196,7 +196,7 @@ def fit_and_score(
     if generalized:
         rules = generalize(dataset, rules)
     model = WeightedRuleSetModel(dataset, rules)
-    model.domain = domain
+    model.domains = domains
     seconds = time.perf_counter() - start
     predictions = model.predict(test[features], random_state=RANDOM_SEED)
     accuracy = accuracy_score(test, predictions, TARGET)

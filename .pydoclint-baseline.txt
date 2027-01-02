@@ -22,7 +22,7 @@ src/pylfit/models/_helpers.py
 --------------------
 src/pylfit/models/_rule_set_model.py
     DOC503: Method `RuleSetModel.__init__` exceptions in the "Raises" section in the docstring do not match those in the function body. Raised exceptions in the docstring: ['TypeError', 'ValueError']. Raised exceptions in the body: ['TypeError'].
-    DOC502: Method `RuleSetModel.domain` has a "Raises" section in the docstring, but there are not "raise" statements in the body
+    DOC502: Method `RuleSetModel.domains` has a "Raises" section in the docstring, but there are not "raise" statements in the body
     DOC502: Method `RuleSetModel.predict_candidates` has a "Raises" section in the docstring, but there are not "raise" statements in the body
     DOC502: Method `RuleSetModel.predict_proba` has a "Raises" section in the docstring, but there are not "raise" statements in the body
     DOC502: Method `RuleSetModel._states` has a "Raises" section in the docstring, but there are not "raise" statements in the body
