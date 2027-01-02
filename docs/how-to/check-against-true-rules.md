@@ -63,7 +63,7 @@ rows:
 
 ```pycon
 >>> unseen = table.drop(index=[0, 3, 5, 6])[features]
->>> scores = rule_recovery(true_rules, learned, unseen)
+>>> scores = rule_recovery(true_rules, learned, states=unseen)
 >>> round(scores["precision"], 2), round(scores["learned"]["spurious"], 2)
 (0.51, 0.46)
 

@@ -172,9 +172,8 @@ def main():
         nested_dataset = Dataset(nested, features=["a", "b", "c"], targets=["y"])
         out.append(repr(generalize(nested_dataset, nested_rules, alpha=1)))
         out.append(repr(rule_recovery(learned["gula"], learned["pride"])))
-        out.append(
-            repr(rule_recovery(learned["gula"], learned["pride"], states.dropna()))
-        )
+        known = states.dropna()
+        out.append(repr(rule_recovery(learned["gula"], learned["pride"], states=known)))
         error(
             lambda: coverage(
                 dataset, [Rule.from_string("y(red) :- p(x), q(x), r(x).")]

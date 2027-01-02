@@ -288,7 +288,7 @@ for name, rules in (
     ("min_support=1", model.rules),
     ("no min_support", GULA.fit(dataset)),
 ):
-    scores = rule_recovery(true_rules, rules, unseen_states)
+    scores = rule_recovery(true_rules, rules, states=unseen_states)
     shares = scores["learned"]
     print(
         f"  {name:14}  precision {scores['precision']:.1%}, recall "

@@ -53,7 +53,7 @@ pip install --upgrade "pylfit>=1.0.0a1"
 | `model.feature_states()` | `itertools.product` over `dataset.domain(...)` — `feature_states` in the example |
 | `dataset.to_csv(path)` | `dataset.to_dataframe().to_csv(path, index=False)` |
 | `postprocessing.accuracy_score(model, dataset)`, `accuracy_score_from_predictions(predictions, dataset)` | `accuracy_score(y_true, y_pred, target)`, with `y_pred` from `model.predict(...)`. A different measure: 0.x compared each value's predicted probability with the values seen from each state, 1.0 counts the rows whose predicted value is the actual one |
-| `postprocessing.explanation_score(model, expected_model, dataset)` | `rule_recovery(true_rules, model.rules, states)`. A different measure: 0.x scored the one rule behind each right prediction by its distance to the nearest true rule, 1.0 every rule matching each state |
+| `postprocessing.explanation_score(model, expected_model, dataset)` | `rule_recovery(true_rules, model.rules, states=states)`. A different measure: 0.x scored the one rule behind each right prediction by its distance to the nearest true rule, 1.0 every rule matching each state |
 
 1.0 has no state-transition classes. A transition is an ordinary row,
 and the learners treat it like any other classification data. That is

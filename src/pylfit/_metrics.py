@@ -376,6 +376,7 @@ _RELATIONS = ("exact", "too_specific", "too_general", "partial")
 def rule_recovery(
     true_rules: Iterable[Rule],
     learned_rules: Iterable[Rule],
+    *,
     states: Sequence[Mapping[str, object]] | pd.DataFrame | None = None,
 ) -> dict[str, Any]:
     """Measures how well learned rules recover a known set of true rules.
@@ -499,9 +500,11 @@ def rule_recovery(
         takes there:
 
         >>> unseen = table.iloc[3:][["a", "b"]]
-        >>> round(rule_recovery(truth, learned, unseen)["learned"]["spurious"], 3)
+        >>> there = rule_recovery(truth, learned, states=unseen)
+        >>> round(there["learned"]["spurious"], 3)
         0.333
-        >>> rule_recovery(truth, GULA.fit(train, min_support=1), unseen)["precision"]
+        >>> fewer = GULA.fit(train, min_support=1)
+        >>> rule_recovery(truth, fewer, states=unseen)["precision"]
         1.0
     """
     truth = list(dict.fromkeys(_rule_list(true_rules, "true_rules")))

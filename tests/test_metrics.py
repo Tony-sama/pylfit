@@ -403,8 +403,8 @@ def test_rule_recovery_counts_a_rule_given_twice_once():
 def test_rule_recovery_counts_a_rule_given_twice_once_at_a_state():
     state = dict(TRUE.body)
     twin = Rule((TRUE.head[0], "2"), {})
-    plain = rule_recovery([TRUE], [TRUE, twin], [state])
-    assert rule_recovery([TRUE], [TRUE, TRUE, TRUE, twin], [state]) == plain
+    plain = rule_recovery([TRUE], [TRUE, twin], states=[state])
+    assert rule_recovery([TRUE], [TRUE, TRUE, TRUE, twin], states=[state]) == plain
     assert plain["precision"] == 0.5
 
 
@@ -412,7 +412,7 @@ def test_rule_recovery_counts_a_rule_given_twice_once_at_a_state():
 def test_rule_recovery_learned_shares_are_means_with_states():
     states = [dict(TRUE.body), dict.fromkeys(TRUE.body, "9")]
     fallback = Rule((TRUE.head[0], "0"), {})
-    scores = rule_recovery([TRUE, fallback], [TRUE], states)
+    scores = rule_recovery([TRUE, fallback], [TRUE], states=states)
     assert sum(scores["learned"].values()) == 0.5
 
 
@@ -493,7 +493,7 @@ def test_rule_recovery_of_the_true_rules_is_perfect_alone_and_per_state():
     table = _or_table()
     truth = GULA.fit(Dataset(table, features=["a", "b", "c"], targets=["y"]))
     assert rule_recovery(truth, truth)["precision"] == 1.0
-    per_state = rule_recovery(truth, truth, table)
+    per_state = rule_recovery(truth, truth, states=table)
     assert per_state["precision"] == per_state["recall"] == 1.0
 
 
@@ -502,7 +502,7 @@ def test_rule_recovery_per_state_scores_a_state_no_learned_rule_matches_zero():
     table = _or_table()
     truth = GULA.fit(Dataset(table, features=["a", "b", "c"], targets=["y"]))
     learned = [Rule.from_string("y(1) :- c(1).")]
-    scores = rule_recovery(truth, learned, table)
+    scores = rule_recovery(truth, learned, states=table)
     # c=1 in half the states, where that rule is exact; nothing
     # elsewhere.
     assert scores["precision"] == 0.5
@@ -514,35 +514,35 @@ def test_rule_recovery_per_state_scores_a_state_no_learned_rule_matches_zero():
 
 def test_rule_recovery_reads_states_as_dataset_reads_them():
     states = pd.DataFrame({"a": [1], "b": [1]})
-    as_text = rule_recovery([TRUE], [TRUE], [{"a": "1", "b": "1"}])
-    assert rule_recovery([TRUE], [TRUE], states) == as_text
+    as_text = rule_recovery([TRUE], [TRUE], states=[{"a": "1", "b": "1"}])
+    assert rule_recovery([TRUE], [TRUE], states=states) == as_text
 
 
 @pytest.mark.parametrize("unknown", [None, float("nan")])
 def test_rule_recovery_refuses_a_state_with_an_unknown_tested_value(unknown):
     with pytest.raises(ValueError, match="unknown value for 'b'"):
-        rule_recovery([TRUE], [TRUE], [{"a": "1", "b": unknown}])
+        rule_recovery([TRUE], [TRUE], states=[{"a": "1", "b": unknown}])
 
 
 def test_rule_recovery_reads_a_feature_only_a_learned_rule_tests():
     true = [Rule.from_string("y(1) :- a(1).")]
     learned = [Rule.from_string("y(1) :- a(1), c(1).")]
     states = pd.DataFrame({"a": ["1"], "c": ["1"]})
-    assert rule_recovery(true, learned, states)["precision"] == 1.0
+    assert rule_recovery(true, learned, states=states)["precision"] == 1.0
 
 
 def test_rule_recovery_refuses_a_state_without_a_tested_feature():
     with pytest.raises(KeyError, match="states row 0 has no 'b'"):
-        rule_recovery([TRUE], [TRUE], [{"a": "1"}])
+        rule_recovery([TRUE], [TRUE], states=[{"a": "1"}])
     with pytest.raises(ValueError, match="states has no column 'b'"):
-        rule_recovery([TRUE], [TRUE], pd.DataFrame({"a": ["1"]}))
+        rule_recovery([TRUE], [TRUE], states=pd.DataFrame({"a": ["1"]}))
 
 
 # SPEC: METRIC-4
 def test_rule_recovery_refuses_a_state_no_true_rule_matches():
     # One true rule is not every minimal rule of the system.
     with pytest.raises(ValueError, match="no true rule on 'y' matches states row 0"):
-        rule_recovery([TRUE], [TRUE], [{"a": "0", "b": "1"}])
+        rule_recovery([TRUE], [TRUE], states=[{"a": "0", "b": "1"}])
 
 
 # SPEC: METRIC-3
@@ -550,10 +550,10 @@ def test_rule_recovery_refuses_empty_inputs():
     with pytest.raises(ValueError, match="true_rules must be non-empty"):
         rule_recovery([], [TRUE])
     with pytest.raises(ValueError, match="states must be non-empty"):
-        rule_recovery([TRUE], [TRUE], [])
+        rule_recovery([TRUE], [TRUE], states=[])
     constant = Rule(("y", "1"))
     with pytest.raises(ValueError, match="states must be non-empty"):
-        rule_recovery([constant], [constant], pd.DataFrame({"a": []}))
+        rule_recovery([constant], [constant], states=pd.DataFrame({"a": []}))
 
 
 # SPEC: METRIC-3
@@ -571,12 +571,12 @@ def test_rule_recovery_refuses_rules_as_text():
 
 def test_rule_recovery_refuses_a_row_that_is_not_a_mapping():
     with pytest.raises(TypeError, match="states row 0 is 'a', not a mapping"):
-        rule_recovery([TRUE], [TRUE], ["a"])
+        rule_recovery([TRUE], [TRUE], states=["a"])
     series = pd.Series({"a": "1", "b": "1"})
-    assert rule_recovery([TRUE], [TRUE], [series])["precision"] == 1.0
+    assert rule_recovery([TRUE], [TRUE], states=[series])["precision"] == 1.0
 
 
 def test_rule_recovery_counts_every_state_when_no_rule_tests_a_feature():
     constant = Rule(("y", "1"))
     states = pd.DataFrame({"a": ["0", "1"]})
-    assert rule_recovery([constant], [constant], states)["precision"] == 1.0
+    assert rule_recovery([constant], [constant], states=states)["precision"] == 1.0
