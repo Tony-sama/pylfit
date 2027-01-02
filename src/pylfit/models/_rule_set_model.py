@@ -254,7 +254,8 @@ class RuleSetModel:
                 included, are ignored, so a full row of the training
                 data can be passed.
             unknowns: ``"fallback"`` or ``"strict"``, as above; anything
-                else raises ``ValueError``.
+                else raises ``ValueError``. For unknown values only: a
+                value outside its feature's domain raises under both.
 
         Returns:
             A mapping of target to its candidate values, sorted, never
@@ -483,7 +484,8 @@ class RuleSetModel:
             unknowns: How a row with unknown values (``NaN`` or
                 ``None``) is predicted, forwarded to ``predict_proba``:
                 ``"fallback"`` (default) or ``"strict"``; see
-                ``predict_candidates``.
+                ``predict_candidates``. A value outside its feature's
+                domain is not unknown, and raises under both.
 
         Returns:
             One dict per row of ``dataframe``, in row order, mapping

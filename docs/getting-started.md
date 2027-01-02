@@ -139,7 +139,7 @@ win:
 ```
 
 Neither day is in the table. To see why the model decided, list the
-rules that match a day, with their support: how many of the rows a
+rules that match a day, with their counts: how many of the rows a
 rule matches have its value (positives), and how many have another
 (negatives).
 

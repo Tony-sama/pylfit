@@ -951,7 +951,9 @@ class Dataset:
         has another value: on data with conflicts the state is possible
         for both. Here an unknown counts as part of the state, so two
         rows are the same state only when the same features are unknown
-        in both.
+        in both. So there can be fewer negatives than rows with another
+        value; ``WeightedRuleSetModel.get_counts`` counts every row a
+        rule gets wrong.
 
         With ``assume_nondeterministic``, a row is also left out when
         its state *could* be one seen with ``value``: when it agrees

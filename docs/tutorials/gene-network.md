@@ -260,6 +260,11 @@ observations back each rule, but here the ranking is weak:
 
 ```
 
+These are shares of the evidence, not calibrated probabilities: a value
+whose rules are the only ones to match gets `1.0`, however often they
+are wrong. See
+[Get scores and probabilities](../how-to/weighted-predictions.md#get-scores-and-probabilities).
+
 ### One gene at a time
 
 Updating every gene at once is one update scheme, the synchronous one.

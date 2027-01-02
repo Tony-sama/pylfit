@@ -1,4 +1,4 @@
-"""``WeightedRuleSetModel``: a ``RuleSetModel`` with per-rule support counts.
+"""``WeightedRuleSetModel``: a ``RuleSetModel`` that counts each rule's rows.
 
 Each rule carries ``(positives, negatives)`` counts from a dataset, and
 ``predict_scores``, ``predict_proba`` and ``predict`` weigh matching
@@ -71,7 +71,7 @@ def _vote(rule_counts: _RuleCounts) -> float:
 
 
 def _counts(positives: object, negatives: object) -> tuple[int, int]:
-    """Validates a rule's support counts and returns them as a pair.
+    """Validates a rule's counts and returns them as a pair.
 
     Args:
         positives: Rows the body matches whose target has the head
@@ -125,7 +125,7 @@ def _count(rule: Rule, dataset: Dataset) -> tuple[int, int]:
 
 
 class WeightedRuleSetModel(RuleSetModel):
-    """A ``RuleSetModel`` with per-rule support counts.
+    """A ``RuleSetModel`` that counts the rows each rule gets right and wrong.
 
     The counts turn matches into scores. Every rule of the model
     has them, counted in the dataset the model is built from;
@@ -282,7 +282,9 @@ class WeightedRuleSetModel(RuleSetModel):
                 DataFrame with one row per state, checked and converted
                 as ``predict`` checks its input, which refuses a column
                 that is not a feature.
-            unknowns: ``"fallback"`` or ``"strict"``, as above.
+            unknowns: ``"fallback"`` or ``"strict"``, as above. For
+                unknown values only: a value outside its feature's
+                domain raises under both.
 
         Returns:
             A mapping of target to (value -> score), values in
@@ -408,7 +410,7 @@ class WeightedRuleSetModel(RuleSetModel):
         *,
         unknowns: Unknowns = "fallback",
     ) -> dict[str, dict[str, float]] | list[dict[str, dict[str, float]]]:
-        """Predicts a probability distribution over each target's values.
+        """Predicts each value's share of the evidence, not a calibrated probability.
 
         The evidence of ``predict_scores``, normalized to sum to
         ``1`` for each target. A target for which no rule with positives
