@@ -1,6 +1,5 @@
 src/pylfit/_dataset.py
     DOC503: Method `Dataset.check_values` exceptions in the "Raises" section in the docstring do not match those in the function body. Raised exceptions in the docstring: ['TypeError', 'ValueError']. Raised exceptions in the body: ['ValueError'].
-    DOC502: Method `Dataset.domains` has a "Raises" section in the docstring, but there are not "raise" statements in the body
     DOC502: Method `Dataset.negatives` has a "Raises" section in the docstring, but there are not "raise" statements in the body
     DOC502: Method `Dataset.positives` has a "Raises" section in the docstring, but there are not "raise" statements in the body
 --------------------

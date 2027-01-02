@@ -29,6 +29,7 @@ if "__file__" not in globals():
 import itertools
 import time
 import warnings
+from collections.abc import Mapping
 from pathlib import Path
 
 import numpy as np
@@ -180,7 +181,10 @@ def modes(train: pd.DataFrame, features: list[str]) -> dict[str, str]:
 
 
 def expand(
-    table: pd.DataFrame, features: list[str], domain: dict[str, list[str]], rng
+    table: pd.DataFrame,
+    features: list[str],
+    domain: Mapping[str, tuple[str, ...]],
+    rng,
 ) -> pd.DataFrame:
     """Replaces each row by every completion of its missing values.
 
@@ -290,7 +294,7 @@ def run(name: str) -> tuple[list[dict], list[dict]]:
         and arm: accuracy, and for learning the rule count and fit time.
     """
     table, features, targets = load(name)
-    domain = Dataset(table, features=features, targets=targets).domains()
+    domain = Dataset(table, features=features, targets=targets).domains
     learning, prediction = [], []
     for rate, seed in itertools.product(RATES, SEEDS):
         rng = np.random.default_rng(seed)

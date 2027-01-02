@@ -1135,7 +1135,7 @@ def test_a_state_mapping_may_hold_other_keys_a_dataframe_may_not(toy_model):
 
 def test_an_out_of_domain_value_says_how_to_allow_it(toy_model):
     frame = pd.DataFrame({"a": ["7"], "b": ["0"], "c": ["0"]})
-    with pytest.raises(ValueError, match=r"model\.domain = full_dataset\.domains\(\)"):
+    with pytest.raises(ValueError, match=r"model\.domain = full_dataset\.domains,"):
         toy_model.predict(frame)
-    with pytest.raises(ValueError, match=r"model\.domain = full_dataset\.domains\(\)"):
+    with pytest.raises(ValueError, match=r"model\.domain = full_dataset\.domains,"):
         toy_model.predict_proba({"a": "7", "b": "0", "c": "0"})

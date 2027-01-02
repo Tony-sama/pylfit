@@ -162,7 +162,7 @@ data.head()
 # fall into is not an error.
 
 features = [column for column in data.columns if column != TARGET]
-domain = Dataset(data, features=features, targets=[TARGET]).domains()
+domain = Dataset(data, features=features, targets=[TARGET]).domains
 print(
     f"{DATA_PATH.name}: {len(data)} patients, {len(features)} features, "
     f"{int(data[TARGET].astype(int).sum())} with disease"

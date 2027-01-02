@@ -991,32 +991,19 @@ def test_domain_raises_for_unknown_variable(toy_dataset):
         toy_dataset.domain("nonexistent")
 
 
-def test_domains_returns_a_mapping_of_variable_to_domain(toy_dataset):
-    domains = toy_dataset.domains(["a", "y"])
-    assert domains == {"a": ["0", "1"], "y": ["0", "1"]}
-
-
-def test_domains_defaults_to_every_feature_and_target(toy_dataset):
-    domains = toy_dataset.domains()
-    assert set(domains.keys()) == {"a", "b", "c", "y"}
+def test_domains_maps_every_feature_then_target_to_its_domain(toy_dataset):
+    domains = toy_dataset.domains
+    assert list(domains) == ["a", "b", "c", "y"]
     for variable, values in domains.items():
-        assert values == toy_dataset.domain(variable)
+        assert values == tuple(toy_dataset.domain(variable))
 
 
-def test_domains_can_be_restricted_to_a_subset_of_variables(toy_dataset):
-    domains = toy_dataset.domains(["b"])
-    assert set(domains.keys()) == {"b"}
-
-
-def test_domains_raises_for_unknown_variable(toy_dataset):
-    with pytest.raises(ValueError, match="is not a"):
-        toy_dataset.domains(["a", "nonexistent"])
-
-
-def test_domains_refuses_a_single_string():
-    dataset = Dataset(pd.DataFrame({"a": ["0", "1"], "y": ["0", "1"]}), ["a"], ["y"])
-    with pytest.raises(TypeError, match="not a single string"):
-        dataset.domains("ab")
+def test_domains_cannot_be_changed_in_place(toy_dataset):
+    # An edit that worked on a copy would be lost without a word.
+    with pytest.raises(TypeError, match="does not support item assignment"):
+        toy_dataset.domains["a"] = ("0",)
+    with pytest.raises(AttributeError, match="append"):
+        toy_dataset.domains["a"].append("2")
 
 
 # --- positives and negatives ---
@@ -1445,7 +1432,7 @@ def test_a_pickled_dataset_leaves_its_row_caches_behind(toy_dataset):
     assert toy_dataset._positives_cache
     assert restored.positives("y", "1") == positives
     assert restored.negatives("y", "1") == negatives
-    assert restored.domains() == toy_dataset.domains()
+    assert restored.domains == toy_dataset.domains
 
 
 def test_exactly_as_many_stand_ins_as_shown_mention_no_others():

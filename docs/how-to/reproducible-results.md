@@ -22,7 +22,7 @@ Shuffle with a seed, so every run trains and tests on the same rows:
 A split can leave a value only in the test rows, and `predict` raises
 on a value outside the model's domain, so whether the script runs at
 all would depend on the split. Set the model's domain from the whole
-table: `model.domain = Dataset(table, features=..., targets=...).domains()`,
+table: `model.domain = Dataset(table, features=..., targets=...).domains`,
 as [Getting started](../getting-started.md#score-the-model) does.
 
 Set it the same way for every model you compare: `predict_proba`

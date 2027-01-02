@@ -73,7 +73,7 @@ def main():
         )
         out.append(repr(dataset))
         out.append(repr(dataset.domain("a")))
-        out.append(repr(dataset.domains()))
+        out.append(repr(dataset.domains))
         out.append(repr(dataset.negatives("y", "red")))
         out.append(repr(dataset.positives("y", "red")))
         out.append(repr(dataset.conflicting_targets))

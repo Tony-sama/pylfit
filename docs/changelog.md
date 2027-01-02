@@ -35,6 +35,9 @@ version. A release that changes the file format says so here.
 - `generalize(dataset, rules)` takes the dataset first, like `coverage`
   and the models; 1.0.0a1 took the rules first. The old order raises
   `TypeError` and names the new one.
+- `Dataset.domains` is an attribute, no longer a method, and read-only:
+  write `dataset.domains` where 1.0.0a1 took `dataset.domains()`. Its
+  values are tuples, and it always holds every feature and target.
 - Requires NumPy 2.3 or later, up from 2.2: NumPy 2.2 left the
   two-year support window that pylfit follows on 2026-12-08.
 - `verbose=True` prints less: from 100 seconds into a stage, a line for

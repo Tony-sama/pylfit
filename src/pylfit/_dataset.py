@@ -12,7 +12,8 @@ Why it works this way: :doc:`/explanation/about-data`.
 import datetime
 import decimal
 import numbers
-from collections.abc import Iterable, Iterator, Set
+from collections.abc import Iterable, Iterator, Mapping, Set
+from types import MappingProxyType
 from typing import TypeGuard
 from warnings import warn
 
@@ -168,6 +169,8 @@ class Dataset:
         assume_nondeterministic: Whether the system behind the data is
             taken to be non-deterministic, as passed to the constructor.
             Read-only: ``negatives`` caches results that depend on it.
+        domains: Each feature and target mapped to the sorted ``tuple``
+            of its distinct values. Read-only, like the mapping itself.
 
     Examples:
         >>> import pandas as pd
@@ -872,24 +875,14 @@ class Dataset:
             )
         return list(self._domain_cache[variable])
 
-    def domains(self, variables: Iterable[str] | None = None) -> dict[str, list[str]]:
-        """Returns the distinct values held by several variables.
+    @property
+    def domains(self) -> Mapping[str, tuple[str, ...]]:
+        """Every variable's distinct values, as a read-only mapping.
 
-        The several-variable form of ``domain``, shaped for assigning to
-        a model's ``domain``.
-
-        Args:
-            variables: The feature or target variables to look up.
-                Defaults to every feature and target of this dataset.
-
-        Returns:
-            Each variable mapped to its distinct values, as in
-            ``domain``.
-
-        Raises:
-            TypeError: If ``variables`` is a single string.
-            ValueError: If ``variables`` names a variable that is not a
-                feature or target of this dataset.
+        Each feature, then each target, mapped to its values as in
+        ``domain``. Shaped for assigning to a model's domain. Nothing in
+        it can be changed in place; ``dict(dataset.domains)`` gives a
+        plain copy to add to.
 
         Examples:
             >>> import pandas as pd
@@ -902,13 +895,15 @@ class Dataset:
             ...     }
             ... )
             >>> dataset = Dataset(df, features=["a", "b"], targets=["y"])
-            >>> dataset.domains()
-            {'a': ['0', '1'], 'b': ['0', '1'], 'y': ['0', '1']}
+            >>> dict(dataset.domains)
+            {'a': ('0', '1'), 'b': ('0', '1'), 'y': ('0', '1')}
         """
-        _check_collection("variables", variables)
-        if variables is None:
-            variables = self._features + self._targets
-        return {variable: self.domain(variable) for variable in variables}
+        return MappingProxyType(
+            {
+                variable: tuple(self.domain(variable))
+                for variable in self._features + self._targets
+            }
+        )
 
     def to_dataframe(self) -> pd.DataFrame:
         """Returns the table this dataset learns from, as a new DataFrame.

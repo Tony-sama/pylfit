@@ -190,7 +190,7 @@ def match_weight(
 #: How to fix an out-of-domain value, appended to its error.
 _WIDEN_DOMAIN = (
     ". If the value is valid, give the model every value first, for "
-    "example model.domain = full_dataset.domains(), with full_dataset "
+    "example model.domain = full_dataset.domains, with full_dataset "
     "built from all your data"
 )
 
