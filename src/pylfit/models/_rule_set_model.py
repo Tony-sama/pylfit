@@ -268,7 +268,7 @@ class RuleSetModel:
                 domain, or ``unknowns`` is not a known mode.
 
         See Also:
-            WeightedRuleSetModel.predict_likelihood: The scored version.
+            WeightedRuleSetModel.predict_scores: The scored version.
 
         Examples:
             >>> import pandas as pd
@@ -434,7 +434,7 @@ class RuleSetModel:
 
         ``dataframe_states`` with this model's attributes, for
         ``predict`` and the ``DataFrame`` form of ``predict_proba`` (and
-        ``WeightedRuleSetModel.predict_likelihood``).
+        ``WeightedRuleSetModel.predict_scores``).
 
         Args:
             dataframe: One row per state, with exactly ``self.features``

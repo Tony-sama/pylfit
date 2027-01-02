@@ -245,11 +245,11 @@ def explain(model: WeightedRuleSetModel, patient: dict, label: str) -> None:
     """
     features = model.features
     state = {feature: patient[feature] for feature in features}
-    likelihood = model.predict_likelihood(state)[TARGET]
-    predicted = max(likelihood, key=likelihood.get)
+    scores = model.predict_scores(state)[TARGET]
+    predicted = max(scores, key=scores.get)
     print(f"\n{label}: actual disease={patient[TARGET]}, predicted {predicted}")
     print("  " + ", ".join(f"{f}={v}" for f, v in state.items() if v is not None))
-    for value in sorted(likelihood):
+    for value in sorted(scores):
         matching = [
             rule
             for rule in model.rules

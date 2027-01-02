@@ -30,6 +30,6 @@ src/pylfit/models/_rule_set_model.py
 --------------------
 src/pylfit/models/_weighted_rule_set_model.py
     DOC502: Method `WeightedRuleSetModel.__init__` has a "Raises" section in the docstring, but there are not "raise" statements in the body
-    DOC502: Method `WeightedRuleSetModel.predict_likelihood` has a "Raises" section in the docstring, but there are not "raise" statements in the body
+    DOC502: Method `WeightedRuleSetModel.predict_scores` has a "Raises" section in the docstring, but there are not "raise" statements in the body
     DOC502: Method `WeightedRuleSetModel.predict_proba` has a "Raises" section in the docstring, but there are not "raise" statements in the body
 --------------------

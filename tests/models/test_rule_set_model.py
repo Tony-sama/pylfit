@@ -777,7 +777,7 @@ def test_a_bad_option_is_refused_even_on_an_empty_frame(
     empty = pd.DataFrame(columns=["a", "b", "c"])
     methods = [model.predict, model.predict_proba]
     if model_class is WeightedRuleSetModel:
-        methods.append(model.predict_likelihood)
+        methods.append(model.predict_scores)
     for method in methods:
         with pytest.raises(ValueError, match="unknowns must be one of"):
             method(empty, unknowns="loose")
@@ -881,7 +881,7 @@ def test_prediction_options_are_keyword_only(toy_dataset, toy_rules):
     for call in (
         lambda: model.predict(frame, "strict"),
         lambda: model.predict_proba(state, "strict"),
-        lambda: model.predict_likelihood(state, "strict"),
+        lambda: model.predict_scores(state, "strict"),
         lambda: model.predict_candidates(state, "strict"),
         lambda: WeightedRuleSetModel(toy_dataset, toy_rules, True),
     ):

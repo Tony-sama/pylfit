@@ -287,17 +287,17 @@ weighted = WeightedRuleSetModel(weighted_dataset, GULA.fit(weighted_dataset))
 # best_likely / (best_likely + best_unlikely) as a probability. 1.0 has
 # no rules against a value. Each rule carries (positives, negatives)
 # counts instead — the rows it explains and the rows it gets wrong —
-# and `predict_likelihood` combines the matching rules' counts into one
+# and `predict_scores` combines the matching rules' counts into one
 # score per value. The rules are 0.x's likeliness rules, and `positives`
 # is 0.x's likeliness weight, except that 1.0 counts rows where 0.x
 # counted distinct states.
 #
 # So the scores are not 0.x's probabilities. What carries over is which
 # value comes out on top.
-likelihood = weighted.predict_likelihood(dict(zip(FEATURES, state, strict=True)))
+scores_by_target = weighted.predict_scores(dict(zip(FEATURES, state, strict=True)))
 for target in TARGETS:
     print(f"{target}:")
-    for value, score in sorted(likelihood[target].items()):
+    for value, score in sorted(scores_by_target[target].items()):
         # 0.x's `likely_rule`: the matching rule for this value with the
         # most support.
         supporting = [
@@ -316,7 +316,7 @@ for target in TARGETS:
 # 0.5.1 gave value 0 the highest probability for all three variables
 # (0.75 against 0.5, 0.25 and 0.25).
 for target in TARGETS:
-    scores = likelihood[target]
+    scores = scores_by_target[target]
     assert max(scores, key=scores.get) == "0", f"{target}: top value moved"
 print("\nSame most likely value as pylfit 0.5.1 for every variable.")
 
@@ -324,7 +324,7 @@ print("\nSame most likely value as pylfit 0.5.1 for every variable.")
 # and of r_t. 0.x counts one state for each value and calls it a tie
 # (probability 1.0 each). 1.0 scores the rules matching 000, and those
 # rules also explain other rows, so one value comes out ahead.
-at_000 = weighted.predict_likelihood(dict(zip(FEATURES, ("0", "0", "0"), strict=True)))
+at_000 = weighted.predict_scores(dict(zip(FEATURES, ("0", "0", "0"), strict=True)))
 print("\nAt 000, seen with both next values of p_t and r_t (0.x: 1.0 each, a tie):")
 for target in ("p_t", "r_t"):
     scores = ", ".join(f"{v}: {s:.2f}" for v, s in sorted(at_000[target].items()))

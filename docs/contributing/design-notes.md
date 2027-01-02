@@ -38,7 +38,7 @@ by overriding `save` or `from_file` whole.
 
 ## One method per question
 
-`predict_likelihood`, `predict_proba` and `predict` answer different
+`predict_scores`, `predict_proba` and `predict` answer different
 questions: raw evidence, a probability, a decision. They are separate
 methods, as in scikit-learn. Not one `predict(mode=...)`, because a
 wrong mode would fail silently. `predict` is written once, against

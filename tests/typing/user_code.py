@@ -34,5 +34,5 @@ def predictions_take_the_shape_of_their_input(
     assert_type(model.predict_proba(state), dict[str, dict[str, float]])
     assert_type(weighted.predict_proba(df), list[dict[str, dict[str, float]]])
     assert_type(weighted.predict_proba(state), dict[str, dict[str, float]])
-    assert_type(weighted.predict_likelihood(df), list[dict[str, dict[str, float]]])
-    assert_type(weighted.predict_likelihood(state), dict[str, dict[str, float]])
+    assert_type(weighted.predict_scores(df), list[dict[str, dict[str, float]]])
+    assert_type(weighted.predict_scores(state), dict[str, dict[str, float]])

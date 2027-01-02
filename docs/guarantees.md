@@ -233,12 +233,12 @@ says otherwise. `generalize` MUST raise `ValueError` for any other
 - **MODEL-5.** `WeightedRuleSetModel.get_counts(rule)` MUST be the rows
   `rule` matches with its head value, and those it matches with another
   known value, repeats included; `None` for a rule not in the model.
-- **MODEL-6.** On a state without unknowns, `predict_likelihood` MUST
+- **MODEL-6.** On a state without unknowns, `predict_scores` MUST
   list exactly the values of the matching rules with positives, each
-  with a positive likelihood. A rule with no positives is no evidence.
-- **MODEL-7.** When a target's likelihoods have a positive sum,
+  with a positive score. A rule with no positives is no evidence.
+- **MODEL-7.** When a target's scores have a positive sum,
   `WeightedRuleSetModel.predict_proba` MUST be them divided by that sum.
-  A target with no likelihood entry MUST be uniform over its domain.
+  A target with no score MUST be uniform over its domain.
 - **MODEL-8.** `predict` MUST give each row and target a value of
   highest `predict_proba`, ties within a relative `1e-9`, each tied
   value equally likely; `None` only for a target whose domain is empty.
@@ -246,7 +246,7 @@ says otherwise. `generalize` MUST raise `ValueError` for any other
   MUST give the same result in every process. A row with one highest
   value MUST get it whatever `random_state`.
 - **MODEL-10.** The `DataFrame` and single-state forms of
-  `predict_proba` and `predict_likelihood` MUST give the same result for
+  `predict_proba` and `predict_scores` MUST give the same result for
   each row.
 - **MODEL-11.** Prediction MUST raise `ValueError` for a frame whose
   columns are not exactly the features, or for a value outside the
@@ -261,14 +261,14 @@ says otherwise. `generalize` MUST raise `ValueError` for any other
 >>> model = WeightedRuleSetModel(dataset, GULA.fit(dataset))
 >>> (
 ...     model.get_counts(Rule.from_string("y(1) :- a(1).")),
-...     sorted(model.predict_likelihood({"a": "1", "b": "1"})["y"]),
+...     sorted(model.predict_scores({"a": "1", "b": "1"})["y"]),
 ... )
 ((2, 0), ['1'])
 >>> RuleSetModel(dataset, model.rules).predict_candidates({"a": "0", "b": "0"})
 {'y': ['0']}
->>> model.predict_likelihood({"a": None, "b": "0"}, unknowns="strict")
+>>> model.predict_scores({"a": None, "b": "0"}, unknowns="strict")
 {'y': {}}
->>> sorted(model.predict_likelihood({"a": None, "b": "0"})["y"])
+>>> sorted(model.predict_scores({"a": None, "b": "0"})["y"])
 ['0', '1']
 
 ```
@@ -376,12 +376,12 @@ Do not rely on the following. Each MAY change in any release.
 - **The order of domain values beyond plain `str` order.** Domains sort
   as strings, so `"10"` comes before `"2"`. No numeric or natural order
   is promised.
-- **How `predict_likelihood` weighs a rule's counts.** Today a rule
+- **How `predict_scores` weighs a rule's counts.** Today a rule
   scored `(p, n)` votes `p * p / (p + n)`, and a value's votes add up.
   The formula MAY be improved.
 - **Which markers and zeros `find_missing_stand_ins` looks for.** The
   list MAY grow.
-- **The exact floats of `predict_proba` and `predict_likelihood`** below
+- **The exact floats of `predict_proba` and `predict_scores`** below
   about `1e-9` relative. They are not calibrated probabilities.
 - **Which value a seeded tie gets**, between pylfit versions, or when
   the rows or calls are split or reordered. Within one version, MODEL-9

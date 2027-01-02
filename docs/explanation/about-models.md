@@ -215,7 +215,7 @@ ties, and `predict` picks at random.
 ```
 ````
 
-`predict_likelihood` returns the votes, here for `001`:
+`predict_scores` returns the votes, here for `001`:
 
 ```pycon
 >>> import pandas as pd
@@ -230,7 +230,7 @@ ties, and `predict` picks at random.
 ... )
 >>> dataset = Dataset(df, features=["a", "b", "c"], targets=["y"])
 >>> model = WeightedRuleSetModel(dataset, GULA.fit(dataset))
->>> model.predict_likelihood({"a": "0", "b": "0", "c": "1"})
+>>> model.predict_scores({"a": "0", "b": "0", "c": "1"})
 {'y': {'0': 2.0, '1': 1.0}}
 
 ```
@@ -250,14 +250,14 @@ under the vote and 0.71 under the Laplace estimate, the vote ahead on
 seven splits and behind on two. Where no rule has negatives, the two pick
 the same values for a state without unknowns.
 
-`predict_likelihood` returns these raw scores. `predict_proba`
+`predict_scores` returns these raw scores. `predict_proba`
 normalizes them, gives `0.0` to every value no matching rule concludes,
 and, like `RuleSetModel`, returns a uniform distribution over the
 whole domain for a target that no rule with positives matches.
 Its numbers rank the matched values against each other; they are not
 calibrated probabilities. A value whose only matching rule is wrong
 most of the time still gets `1.0` when no other value matches, which
-is why the likelihood, which measures the evidence, is returned too.
+is why there is a method for the scores, which measure the evidence.
 
 ## Predicting from unknown values
 
@@ -290,7 +290,7 @@ could match add their counts to those that do, and dilute them.
 Filling each unknown in with its column's most common value is worse
 too, the more so when unknowns are more frequent for some outcomes.
 Pass `unknowns="strict"` to `predict`, `predict_proba`,
-`predict_likelihood` or `predict_candidates` to turn the fallback
+`predict_scores` or `predict_candidates` to turn the fallback
 off. On a row without unknowns both give the same result.
 
 ```pycon

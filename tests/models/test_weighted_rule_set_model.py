@@ -1,12 +1,12 @@
 """Tests for ``WeightedRuleSetModel``, a ``RuleSetModel`` with scores.
 
 Each rule carries per-rule support counts, turning matches into
-likelihoods.
+scores.
 
 Domain/size/mutator-shape tests shared, unchanged, with the base class
 live in ``test_rule_set_model.py`` — this file focuses on what
 ``WeightedRuleSetModel`` actually adds: scoring at construction,
-``predict_likelihood``/evidence-weighted ``predict_proba``, and the
+``predict_scores``/evidence-weighted ``predict_proba``, and the
 score-aware persistence/equality/string-representation overrides.
 ``predict``'s own input validation (missing/extra columns,
 out-of-domain values, etc.) is exercised once, against the base class,
@@ -91,16 +91,16 @@ def test_construction_scores_match_hand_derived_values(toy_model):
     assert scores["y(0) :- a(1), b(0)."] == (2, 0)
 
 
-# --- predict_likelihood, predict_proba and predict on toy_dataset ---
+# --- predict_scores, predict_proba and predict on toy_dataset ---
 
 
-def test_predict_likelihood_single_matching_rule(toy_model):
+def test_predict_scores_single_matching_rule(toy_model):
     # a=0, c=1 matches only "y(1) :- a(0), c(1)." (2, 0) among the four
     # rules: b=0 rules out b(1), c=1 rules out b(0), c(0), and a=0
     # rules out a(1), b(0).
     # Its vote on (2, 0) is 2 * 2 / 2 = 2.0, its positives.
-    likelihoods = toy_model.predict_likelihood({"a": "0", "b": "0", "c": "1"})
-    assert likelihoods["y"] == {"1": pytest.approx(2.0)}
+    scores = toy_model.predict_scores({"a": "0", "b": "0", "c": "1"})
+    assert scores["y"] == {"1": pytest.approx(2.0)}
     # Sole candidate, so it still normalizes to a certain prediction.
     assert toy_model.predict_proba({"a": "0", "b": "0", "c": "1"})["y"] == {
         "0": 0.0,
@@ -108,15 +108,15 @@ def test_predict_likelihood_single_matching_rule(toy_model):
     }
 
 
-def test_no_evidence_is_uniform_over_the_domain_but_likelihood_stays_empty():
-    # predict_likelihood is the raw evidence view: no scored matching
+def test_no_evidence_is_uniform_over_the_domain_but_scores_stay_empty():
+    # predict_scores is the raw evidence view: no scored matching
     # rule really is no evidence, so it reports nothing. predict_proba
     # applies the same open-world fallback as RuleSetModel, so both
     # model kinds agree that "no evidence" means "anything is possible".
     df = pd.DataFrame({"a": [0, 1], "y": [0, 1]})
     dataset = Dataset(df, features=["a"], targets=["y"])
     model = WeightedRuleSetModel(dataset, set())
-    assert model.predict_likelihood({"a": "0"}) == {"y": {}}
+    assert model.predict_scores({"a": "0"}) == {"y": {}}
     assert model.predict_proba({"a": "0"}) == {"y": {"0": 0.5, "1": 0.5}}
 
     dataframe = pd.DataFrame({"a": ["0"]})
@@ -153,21 +153,21 @@ def test_more_evidence_outranks_less_when_neither_has_negatives(toy_dataset):
     rule_0 = Rule(head=("y", "0"), body={})
     model = _hand_scored(toy_dataset, {rule_1: (10, 0), rule_0: (5, 0)})
 
-    likelihoods = model.predict_likelihood({"a": "0", "b": "0", "c": "0"})
-    assert likelihoods["y"]["1"] == pytest.approx(10.0)
-    assert likelihoods["y"]["0"] == pytest.approx(5.0)
+    scores = model.predict_scores({"a": "0", "b": "0", "c": "0"})
+    assert scores["y"]["1"] == pytest.approx(10.0)
+    assert scores["y"]["0"] == pytest.approx(5.0)
 
 
-def test_negatives_lower_a_values_likelihood(toy_dataset):
+def test_negatives_lower_a_values_score(toy_dataset):
     # Two values with identical positive support are separated by their
     # negatives.
     rule_1 = Rule(head=("y", "1"), body={})
     rule_0 = Rule(head=("y", "0"), body={})
     model = _hand_scored(toy_dataset, {rule_1: (10, 0), rule_0: (10, 90)})
 
-    likelihoods = model.predict_likelihood({"a": "0", "b": "0", "c": "0"})
-    assert likelihoods["y"]["1"] == pytest.approx(10.0)
-    assert likelihoods["y"]["0"] == pytest.approx(10 * 10 / 100)
+    scores = model.predict_scores({"a": "0", "b": "0", "c": "0"})
+    assert scores["y"]["1"] == pytest.approx(10.0)
+    assert scores["y"]["0"] == pytest.approx(10 * 10 / 100)
 
     # And the decision follows the evidence rather than a coin flip.
     dataframe = pd.DataFrame([{"a": "0", "b": "0", "c": "0"}])
@@ -176,15 +176,15 @@ def test_negatives_lower_a_values_likelihood(toy_dataset):
 
 
 # SPEC: MODEL-7
-def test_predict_proba_renormalizes_likelihoods_that_dont_sum_to_one(toy_dataset):
+def test_predict_proba_renormalizes_scores_that_dont_sum_to_one(toy_dataset):
     rule_1 = Rule(head=("y", "1"), body={})
     rule_0 = Rule(head=("y", "0"), body={})
     model = _hand_scored(toy_dataset, {rule_1: (10, 2), rule_0: (5, 3)})
     # Votes 100/12 and 25/8, summing to well over 1.
-    likelihoods = model.predict_likelihood({"a": "0", "b": "0", "c": "0"})
-    assert likelihoods["y"]["1"] == pytest.approx(100 / 12)
-    assert likelihoods["y"]["0"] == pytest.approx(25 / 8)
-    assert sum(likelihoods["y"].values()) > 1
+    scores = model.predict_scores({"a": "0", "b": "0", "c": "0"})
+    assert scores["y"]["1"] == pytest.approx(100 / 12)
+    assert scores["y"]["0"] == pytest.approx(25 / 8)
+    assert sum(scores["y"].values()) > 1
 
     probabilities = model.predict_proba({"a": "0", "b": "0", "c": "0"})
     total = 100 / 12 + 25 / 8
@@ -202,7 +202,7 @@ def test_negatives_weigh_against_support(toy_dataset):
     model = _hand_scored(toy_dataset, {rule_1: (10, 90), rule_0: (5, 0)})
 
     state = {"a": "0", "b": "0", "c": "0"}
-    votes = model.predict_likelihood(state)
+    votes = model.predict_scores(state)
     assert votes["y"]["1"] == pytest.approx(10 * 10 / 100)  # 1.0
     assert votes["y"]["0"] == pytest.approx(5 * 5 / 5)  # 5.0
     assert model.predict(pd.DataFrame([state]), random_state=0) == [{"y": "0"}]
@@ -224,7 +224,7 @@ def test_rules_without_positives_are_no_evidence(toy_dataset):
     rule_0 = Rule(head=("y", "0"), body={})
     model = _hand_scored(toy_dataset, {rule_1: (0, 4), rule_0: (0, 6)})
 
-    assert model.predict_likelihood({"a": "0", "b": "0", "c": "0"}) == {"y": {}}
+    assert model.predict_scores({"a": "0", "b": "0", "c": "0"}) == {"y": {}}
 
     probabilities = model.predict_proba({"a": "0", "b": "0", "c": "0"})
     assert probabilities["y"]["1"] == pytest.approx(0.5)
@@ -246,7 +246,7 @@ def test_a_rule_without_positives_is_not_a_fallback_candidate():
     rule = Rule.from_string("y(0) :- a(1), b(1).")
     model = WeightedRuleSetModel(dataset, [rule])
     assert model.get_counts(rule) == (0, 1)
-    assert model.predict_likelihood({"a": None, "b": "1"}) == {"y": {}}
+    assert model.predict_scores({"a": None, "b": "1"}) == {"y": {}}
 
 
 def test_predict_breaks_an_equal_score_tie_randomly(toy_dataset):
@@ -278,7 +278,7 @@ def test_predict_draws_only_among_the_top_scoring_values():
 def test_zero_zero_rules_dont_contribute(toy_dataset):
     matching_rule = Rule(head=("y", "1"), body={})
     model = _hand_scored(toy_dataset, {matching_rule: (0, 0)})
-    assert model.predict_likelihood({"a": "0", "b": "0", "c": "0"}) == {"y": {}}
+    assert model.predict_scores({"a": "0", "b": "0", "c": "0"}) == {"y": {}}
 
 
 def test_multiple_matching_rules_for_the_same_value_sum_their_support(toy_dataset):
@@ -291,8 +291,8 @@ def test_multiple_matching_rules_for_the_same_value_sum_their_support(toy_datase
     state = {"a": "0", "b": "0", "c": "0"}  # matches both rules
     # Each rule votes, then the votes are summed: 3*3/3 + 4*4/4 = 7,
     # which with no negatives is just the pooled support.
-    likelihoods = model.predict_likelihood(state)
-    assert likelihoods["y"]["1"] == pytest.approx(7.0)
+    scores = model.predict_scores(state)
+    assert scores["y"]["1"] == pytest.approx(7.0)
 
 
 # --- get_counts ---
@@ -361,16 +361,16 @@ def test_fallback_weighs_each_rule_by_its_probability_of_matching(unknowns_datas
     # a unknown, b=0: no strict match. y(1) :- a(1). (+1/-0) weighs
     # 0.25, y(0) :- a(0), b(0). (+2/-0) weighs 0.75; each votes its
     # weighted positives.
-    likelihood = model.predict_likelihood({"a": None, "b": "0"})
-    assert likelihood["y"]["1"] == pytest.approx(0.25 * 1)
-    assert likelihood["y"]["0"] == pytest.approx(0.75 * 2)
+    scores = model.predict_scores({"a": None, "b": "0"})
+    assert scores["y"]["1"] == pytest.approx(0.25 * 1)
+    assert scores["y"]["0"] == pytest.approx(0.75 * 2)
 
 
 def test_strict_leaves_an_unmatched_target_empty(unknowns_dataset):
     rules = [Rule.from_string("y(1) :- a(1).")]
     model = WeightedRuleSetModel(unknowns_dataset, rules)
     state = {"a": None, "b": "0"}
-    assert model.predict_likelihood(state, unknowns="strict") == {"y": {}}
+    assert model.predict_scores(state, unknowns="strict") == {"y": {}}
     assert model.predict_proba(state, unknowns="strict") == {"y": {"0": 0.5, "1": 0.5}}
 
 
@@ -385,10 +385,10 @@ def test_fallback_applies_only_to_targets_without_a_strict_match():
         Rule.from_string("z(0) :- a(0)."),
     ]
     model = WeightedRuleSetModel(dataset, rules)
-    likelihood = model.predict_likelihood({"a": None, "b": "1"})
+    scores = model.predict_scores({"a": None, "b": "1"})
     # y matches strictly: y(0) :- a(0). is not pooled in. z doesn't.
-    assert set(likelihood["y"]) == {"1"}
-    assert likelihood["z"]["0"] == pytest.approx(0.5 * 1)
+    assert set(scores["y"]) == {"1"}
+    assert scores["z"]["0"] == pytest.approx(0.5 * 1)
 
 
 def test_predict_on_a_dataframe_with_nan_uses_the_fallback(unknowns_dataset):
@@ -422,8 +422,8 @@ def test_a_file_without_value_frequencies_weighs_values_equally(
     loaded = WeightedRuleSetModel.from_file(path)
     assert loaded.value_frequencies == {}
     # a's domain is {0, 1}: a(1) weighs 1/2, and its (1, 0) votes 0.5.
-    likelihood = loaded.predict_likelihood({"a": None, "b": "0"})
-    assert likelihood["y"]["1"] == pytest.approx(0.5)
+    scores = loaded.predict_scores({"a": None, "b": "0"})
+    assert scores["y"]["1"] == pytest.approx(0.5)
 
 
 # --- Persistence: save / from_file ---
@@ -606,7 +606,7 @@ def test_repr_is_a_one_line_summary(toy_model):
     )
 
 
-# --- DataFrame input to predict_proba / predict_likelihood ---
+# --- DataFrame input to predict_proba / predict_scores ---
 
 
 # SPEC: MODEL-10
@@ -617,11 +617,11 @@ def test_predict_proba_on_a_dataframe_is_one_result_per_row(toy_dataset):
     assert model.predict_proba(frame) == expected
 
 
-def test_predict_likelihood_on_a_dataframe_converts_values_to_str(toy_dataset):
+def test_predict_scores_on_a_dataframe_converts_values_to_str(toy_dataset):
     model = WeightedRuleSetModel(toy_dataset, GULA.fit(toy_dataset))
     as_ints = pd.DataFrame({"a": [0, 1], "b": [1, 0], "c": [0, 0]})
     as_strs = as_ints.astype(str)
-    assert model.predict_likelihood(as_ints) == model.predict_likelihood(as_strs)
+    assert model.predict_scores(as_ints) == model.predict_scores(as_strs)
 
 
 def test_predict_proba_on_a_dataframe_rejects_what_predict_rejects(toy_dataset):
@@ -632,7 +632,7 @@ def test_predict_proba_on_a_dataframe_rejects_what_predict_rejects(toy_dataset):
         )
 
 
-@pytest.mark.parametrize("method", ["predict_likelihood", "predict_proba"])
+@pytest.mark.parametrize("method", ["predict_scores", "predict_proba"])
 def test_single_state_is_checked_as_a_dataframe_row_is(toy_dataset, method):
     model = WeightedRuleSetModel(toy_dataset, GULA.fit(toy_dataset))
     predict = getattr(model, method)
@@ -670,10 +670,10 @@ def test_predict_proba_lists_values_in_sorted_order(model_class):
     assert list(model.predict_proba({"a": "0"})["y"]) == values
 
 
-def test_predict_likelihood_lists_values_in_sorted_order():
+def test_predict_scores_lists_values_in_sorted_order():
     dataset, rules, values = _eight_way_tie()
     model = WeightedRuleSetModel(dataset, rules)
-    assert list(model.predict_likelihood({"a": "0"})["y"]) == values
+    assert list(model.predict_scores({"a": "0"})["y"]) == values
 
 
 # --- Regression tests: one per fix ---
@@ -697,8 +697,8 @@ with warnings.catch_warnings():
 texts = ("y(A) :- f1(1).", "y(A) :- f2(1).", "y(A) :- f3(1).", "y(B) :- f4(1).")
 model = WeightedRuleSetModel(dataset, [Rule.from_string(text) for text in texts])
 state = {feature: "1" for feature in features}
-likelihood = model.predict_likelihood(state)["y"]
-print(repr(likelihood["A"]), repr(likelihood["B"]))
+scores = model.predict_scores(state)["y"]
+print(repr(scores["A"]), repr(scores["B"]))
 """
 
 
@@ -747,18 +747,18 @@ def test_from_file_refuses_bad_scores_and_frequencies(
 
 def test_a_fallback_rule_adds_less_the_less_likely_it_matches():
     # y(1) :- a(1). matches {"a": None} with a(1)'s share of the rows;
-    # as that share falls toward 0, so must y=1's likelihood.
+    # as that share falls toward 0, so must y=1's score.
     rule = Rule.from_string("y(1) :- a(1).")
-    likelihoods = []
+    scores = []
     for ones in (50, 10, 1):
         df = pd.DataFrame(
             {"a": ["1"] * ones + ["0"] * (1000 - ones), "y": ["1"] * 1000}
         )
         model = WeightedRuleSetModel(Dataset(df, ["a"], ["y"]), [rule])
-        likelihoods.append(model.predict_likelihood({"a": None})["y"]["1"])
-    assert likelihoods == sorted(likelihoods, reverse=True)
+        scores.append(model.predict_scores({"a": None})["y"]["1"])
+    assert scores == sorted(scores, reverse=True)
     # At a share of 1 in 1000: 1 positive, weighed 0.001.
-    assert likelihoods[-1] == pytest.approx(0.001)
+    assert scores[-1] == pytest.approx(0.001)
 
 
 def test_a_model_with_a_narrowed_feature_domain_round_trips(tmp_path):
@@ -803,8 +803,8 @@ def test_votes_tied_in_exact_arithmetic_tie_in_predict():
     rules = [Rule.from_string(f"y(A) :- f{i}(1).") for i in range(10)]
     model = WeightedRuleSetModel(dataset, [*rules, Rule.from_string("y(B) :- g(1).")])
     state = dict.fromkeys(features, "1")
-    likelihood = model.predict_likelihood(state)["y"]
-    assert likelihood["A"] == likelihood["B"] == 1.0
+    scores = model.predict_scores(state)["y"]
+    assert scores["A"] == scores["B"] == 1.0
     predicted = model.predict(pd.DataFrame([state] * 40), random_state=0)
     assert {row["y"] for row in predicted} == {"A", "B"}
 
@@ -831,8 +831,8 @@ def test_a_rule_almost_sure_not_to_match_still_counts():
             Rule(("y", "0"), dict.fromkeys(features, "0")),
         ],
     )
-    likelihood = model.predict_likelihood(dict.fromkeys(features))["y"]
-    assert 0 < likelihood["0"] < likelihood["1"]
+    scores = model.predict_scores(dict.fromkeys(features))["y"]
+    assert 0 < scores["0"] < scores["1"]
 
 
 @pytest.mark.parametrize("rule", ["y(1) :- b(1).", 42])
@@ -846,20 +846,20 @@ def test_a_fallback_rule_votes_its_counts_weighed_once():
     # (1, 0) and it votes 1.0, with no second scaling.
     model = WeightedRuleSetModel(_ab_dataset(), [Rule.from_string("y(1) :- a(1).")])
     state = {"a": None, "b": "0"}
-    assert model.predict_likelihood(state) == {"y": {"1": 1.0}}
+    assert model.predict_scores(state) == {"y": {"1": 1.0}}
 
 
 def test_a_rule_no_row_backs_is_left_out_of_the_fallback():
     dataset = _ab_dataset([("0", "0", "0"), ("0", "1", "1"), ("1", "0", "1")])
     model = WeightedRuleSetModel(dataset, [Rule.from_string("y(0) :- a(1), b(1).")])
     assert model.get_counts(next(iter(model.rules))) == (0, 0)
-    assert model.predict_likelihood({"a": None, "b": "1"}) == {"y": {}}
+    assert model.predict_scores({"a": None, "b": "1"}) == {"y": {}}
 
 
 def test_a_rule_the_known_values_rule_out_is_left_out_of_the_fallback():
     # b=0 is known and the rule needs b=1: its match weight is 0.
     model = WeightedRuleSetModel(_ab_dataset(), [Rule.from_string("y(1) :- b(1).")])
-    assert model.predict_likelihood({"a": None, "b": "0"}) == {"y": {}}
+    assert model.predict_scores({"a": None, "b": "0"}) == {"y": {}}
 
 
 FALLBACK_TIE_SCRIPT = """
@@ -880,8 +880,8 @@ rules = [
     for i in (1, 2, 3)
 ]
 model = WeightedRuleSetModel(dataset, rules)
-likelihood = model.predict_likelihood(dict.fromkeys(columns))["y"]
-print(repr(likelihood["X"]), repr(likelihood["Y"]))
+scores = model.predict_scores(dict.fromkeys(columns))["y"]
+print(repr(scores["X"]), repr(scores["Y"]))
 """
 
 
@@ -899,7 +899,7 @@ def test_fallback_scores_are_the_same_in_every_process(outputs_per_hash_seed):
 def test_a_target_with_an_empty_domain_gets_no_probabilities():
     df = pd.DataFrame({"a": ["0", "1"], "y": [None, None]})
     model = WeightedRuleSetModel(Dataset(df, features=["a"], targets=["y"]), [])
-    assert model.predict_likelihood({"a": "0"}) == {"y": {}}
+    assert model.predict_scores({"a": "0"}) == {"y": {}}
     assert model.predict_proba({"a": "0"}) == {"y": {}}
 
 
@@ -990,7 +990,7 @@ def test_predict_proba_shares_the_votes(monkeypatch, votes, shares):
     df = pd.DataFrame({"a": ["0", "1", "2"], "y": ["0", "1", "2"]})
     dataset = Dataset(df, features=["a"], targets=["y"])
     model = WeightedRuleSetModel(dataset, [])
-    monkeypatch.setattr(model, "_likelihood", lambda _state, _unknowns: {"y": votes})
+    monkeypatch.setattr(model, "_scores", lambda _state, _unknowns: {"y": votes})
     assert model.predict_proba({"a": "0"}) == {"y": shares}
 
 

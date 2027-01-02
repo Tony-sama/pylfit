@@ -1,7 +1,7 @@
 """``WeightedRuleSetModel``: a ``RuleSetModel`` with per-rule support counts.
 
 Each rule carries ``(positives, negatives)`` counts from a dataset, and
-``predict_likelihood``, ``predict_proba`` and ``predict`` weigh matching
+``predict_scores``, ``predict_proba`` and ``predict`` weigh matching
 rules by them.
 
 Build one from an algorithm's output and the dataset it learned from,
@@ -127,7 +127,7 @@ def _count(rule: Rule, dataset: Dataset) -> tuple[int, int]:
 class WeightedRuleSetModel(RuleSetModel):
     """A ``RuleSetModel`` with per-rule support counts.
 
-    The counts turn matches into likelihoods. Every rule of the model
+    The counts turn matches into scores. Every rule of the model
     has them, counted in the dataset the model is built from;
     ``get_counts`` reads one. ``features``, ``targets``, ``rules`` and
     ``domains`` are inherited from ``RuleSetModel``. Equality also
@@ -224,7 +224,7 @@ class WeightedRuleSetModel(RuleSetModel):
     # --- Prediction ---
 
     @overload
-    def predict_likelihood(
+    def predict_scores(
         self,
         state: pd.DataFrame,
         *,
@@ -232,20 +232,20 @@ class WeightedRuleSetModel(RuleSetModel):
     ) -> list[dict[str, dict[str, float]]]: ...
 
     @overload
-    def predict_likelihood(
+    def predict_scores(
         self,
         state: State,
         *,
         unknowns: Unknowns = "fallback",
     ) -> dict[str, dict[str, float]]: ...
 
-    def predict_likelihood(
+    def predict_scores(
         self,
         state: State | pd.DataFrame,
         *,
         unknowns: Unknowns = "fallback",
     ) -> dict[str, dict[str, float]] | list[dict[str, dict[str, float]]]:
-        """Predicts a raw, unnormalized likelihood for each target value.
+        """Predicts a raw score for each target value: its evidence.
 
         For each value, each rule that concludes it and matches
         ``state`` votes ``p * p / (p + n)``, support times precision,
@@ -282,7 +282,7 @@ class WeightedRuleSetModel(RuleSetModel):
             unknowns: ``"fallback"`` or ``"strict"``, as above.
 
         Returns:
-            A mapping of target to (value -> likelihood), values in
+            A mapping of target to (value -> score), values in
             sorted order: unbounded non-negative weights, comparable
             only within a target. A target with no entries had no
             matching rule with positives, nor under ``"fallback"`` one
@@ -313,19 +313,17 @@ class WeightedRuleSetModel(RuleSetModel):
             ... )
             >>> dataset = Dataset(df, features=["a", "b"], targets=["y"])
             >>> model = WeightedRuleSetModel(dataset, GULA.fit(dataset))
-            >>> model.predict_likelihood({"a": "1", "b": "1"})
+            >>> model.predict_scores({"a": "1", "b": "1"})
             {'y': {'1': 4.0}}
         """
         check_unknowns(unknowns)
         if isinstance(state, pd.DataFrame):
-            return [self._likelihood(row, unknowns) for row in self._states(state)]
+            return [self._scores(row, unknowns) for row in self._states(state)]
         check_state(state, self._features, self._domain)
-        return self._likelihood(state, unknowns)
+        return self._scores(state, unknowns)
 
-    def _likelihood(
-        self, state: State, unknowns: Unknowns
-    ) -> dict[str, dict[str, float]]:
-        """``predict_likelihood`` on one state already checked."""
+    def _scores(self, state: State, unknowns: Unknowns) -> dict[str, dict[str, float]]:
+        """``predict_scores`` on one state already checked."""
         check_unknowns(unknowns)
 
         predictions: dict[str, dict[str, float]] = {
@@ -406,18 +404,18 @@ class WeightedRuleSetModel(RuleSetModel):
     ) -> dict[str, dict[str, float]] | list[dict[str, dict[str, float]]]:
         """Predicts a probability distribution over each target's values.
 
-        The evidence of ``predict_likelihood``, normalized to sum to
+        The evidence of ``predict_scores``, normalized to sum to
         ``1`` for each target. A target for which no rule with positives
         matches, nor under ``"fallback"`` could match, is uniform
         over its whole domain, as in
-        ``RuleSetModel.predict_candidates``; ``predict_likelihood``
+        ``RuleSetModel.predict_candidates``; ``predict_scores``
         returns nothing for it.
 
         The shares rank the values the matching rules conclude against
         each other; they are not calibrated probabilities. A value no
         matching rule concludes gets ``0.0``, so a value whose only
         matching rule is often wrong still gets ``1.0`` when nothing
-        else matches: read its rule's counts, or ``predict_likelihood``,
+        else matches: read its rule's counts, or ``predict_scores``,
         for how much evidence backs it.
 
         Args:
@@ -427,7 +425,7 @@ class WeightedRuleSetModel(RuleSetModel):
                 state, checked and converted as ``predict`` checks its
                 input, which refuses a column that is not a feature.
             unknowns: ``"fallback"`` or ``"strict"``, passed to
-                ``predict_likelihood``.
+                ``predict_scores``.
 
         Returns:
             A mapping of target to (value -> probability), summing to
@@ -480,11 +478,11 @@ class WeightedRuleSetModel(RuleSetModel):
         return super().predict_proba(state, unknowns=unknowns)
 
     def _proba(self, state: State, unknowns: Unknowns) -> dict[str, dict[str, float]]:
-        """Normalizes ``_likelihood``; see ``predict_proba``."""
-        likelihoods = self._likelihood(state, unknowns)
+        """Normalizes ``_scores``; see ``predict_proba``."""
+        scores = self._scores(state, unknowns)
         probabilities: dict[str, dict[str, float]] = {}
-        for target, value_likelihoods in likelihoods.items():
-            if not value_likelihoods:
+        for target, value_scores in scores.items():
+            if not value_scores:
                 domain_values = sorted(self._domain.get(target, set()))
                 if not domain_values:
                     probabilities[target] = {}
@@ -492,15 +490,12 @@ class WeightedRuleSetModel(RuleSetModel):
                 uniform = 1 / len(domain_values)
                 probabilities[target] = dict.fromkeys(domain_values, uniform)
                 continue
-            total = math.fsum(value_likelihoods.values())
+            total = math.fsum(value_scores.values())
             if total == 0:  # votes too small for a float, weighed by chance
-                uniform = 1 / len(value_likelihoods)
-                shares = dict.fromkeys(value_likelihoods, uniform)
+                uniform = 1 / len(value_scores)
+                shares = dict.fromkeys(value_scores, uniform)
             else:
-                shares = {
-                    value: likelihood / total
-                    for value, likelihood in value_likelihoods.items()
-                }
+                shares = {value: score / total for value, score in value_scores.items()}
             # Every domain value, 0.0 where there is no evidence,
             # sorted.
             probabilities[target] = {

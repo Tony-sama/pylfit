@@ -42,15 +42,15 @@ y(1) :- b(1). (3, 0)
 
 ```
 
-## Get likelihoods and probabilities
+## Get scores and probabilities
 
-`predict_likelihood` gives each candidate value a raw score;
+`predict_scores` gives each candidate value a raw score;
 `predict_proba` normalizes them to sum to 1. Both take one state, as
 here, or a `DataFrame` of states:
 
 ```pycon
 >>> state = {"a": "1", "b": "1"}
->>> model.predict_likelihood(state)
+>>> model.predict_scores(state)
 {'y': {'1': 6.0}}
 >>> model.predict_proba(state)
 {'y': {'0': 0.0, '1': 1.0}}
@@ -60,7 +60,7 @@ here, or a `DataFrame` of states:
 The two answer different questions. The probabilities rank the values
 the matching rules conclude against each other, with `0.0` for any
 other value: here only rules for `1` match, so `1` gets all of it. They
-are not calibrated probabilities. The likelihood says how much
+are not calibrated probabilities. The score says how much
 evidence backs the value, so read it, or the rules' counts, before
 trusting a `1.0`. It counts a row once per matching rule: the two `y=1`
 rules match 3 rows each, 2 of them shared, so the 6 positives pooled
@@ -100,7 +100,7 @@ Then list the rules that match the state, with their votes:
 y(0) :- a(1), b(1). (1, 2) 0.33
 y(1) :- a(1). (3, 1) 2.25
 y(1) :- b(1). (3, 1) 2.25
->>> model.predict_likelihood(state)
+>>> model.predict_scores(state)
 {'y': {'0': 0.3333333333333333, '1': 4.5}}
 
 ```
