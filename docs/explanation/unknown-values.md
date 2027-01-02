@@ -143,7 +143,7 @@ tested on Boolean networks and the car evaluation data, and did no
 better overall. The known cost: when the rows of one target value have
 more unknowns than the others', as when a value goes unrecorded
 because of the outcome, that value's rules match fewer rows and its
-predictions are under-weighted. `WeightedRuleSetModel.get_score`
+predictions are under-weighted. `WeightedRuleSetModel.get_counts`
 documents it.
 
 **Prediction.** `unknowns="fallback"`, the default, matches strictly,

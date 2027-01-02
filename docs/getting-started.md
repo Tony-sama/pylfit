@@ -147,7 +147,7 @@ rule matches have its value (positives), and how many have another
 >>> day = new_days.iloc[0]
 >>> for rule in model.rules:
 ...     if rule.matches(day):
-...         print(rule.to_string(), model.get_score(rule))
+...         print(rule.to_string(), model.get_counts(rule))
 play(no) :- humidity(high), outlook(sunny). (3, 0)
 play(yes) :- outlook(sunny), temperature(cool). (1, 0)
 

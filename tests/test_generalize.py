@@ -206,7 +206,7 @@ def test_only_rules_of_a_head_value_the_dataset_lacks_leave_none(dataset):
 def test_the_rules_build_a_model(dataset):
     rules = generalize(dataset, [_rule("y(1) :- a(1), b(1).")])
     model = WeightedRuleSetModel(dataset, rules)
-    assert model.get_score(_rule("y(1) :- a(1).")) == (20, 0)
+    assert model.get_counts(_rule("y(1) :- a(1).")) == (20, 0)
 
 
 @pytest.mark.parametrize("alpha", [0, -0.1, 1.5])

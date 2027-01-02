@@ -230,7 +230,7 @@ says otherwise. `generalize` MUST raise `ValueError` for any other
 - **MODEL-4.** `predict_proba` MUST map each target to every value of
   its domain, in sorted order, summing to 1 up to float rounding.
   `RuleSetModel` MUST give each candidate the same share, and others 0.
-- **MODEL-5.** `WeightedRuleSetModel.get_score(rule)` MUST be the rows
+- **MODEL-5.** `WeightedRuleSetModel.get_counts(rule)` MUST be the rows
   `rule` matches with its head value, and those it matches with another
   known value, repeats included; `None` for a rule not in the model.
 - **MODEL-6.** On a state without unknowns, `predict_likelihood` MUST
@@ -253,14 +253,14 @@ says otherwise. `generalize` MUST raise `ValueError` for any other
   model's `domains`. A single state MUST raise `KeyError` for a missing
   feature and ignore other keys.
 - **MODEL-12.** Two models MUST be equal if and only if they have the
-  same class, features, targets, rules and domains, plus the same scores
+  same class, features, targets, rules and domains, plus the same counts
   and `value_frequencies` for `WeightedRuleSetModel`.
 
 ```pycon
 >>> from pylfit import RuleSetModel, WeightedRuleSetModel
 >>> model = WeightedRuleSetModel(dataset, GULA.fit(dataset))
 >>> (
-...     model.get_score(Rule.from_string("y(1) :- a(1).")),
+...     model.get_counts(Rule.from_string("y(1) :- a(1).")),
 ...     sorted(model.predict_likelihood({"a": "1", "b": "1"})["y"]),
 ... )
 ((2, 0), ['1'])

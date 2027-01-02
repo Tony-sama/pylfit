@@ -118,7 +118,7 @@ def main():
             if model_class is WeightedRuleSetModel:
                 out.append(repr(model.predict_likelihood(states)))
                 out.append(repr(model.value_frequencies))
-                out.append(repr([model.get_score(rule) for rule in rules]))
+                out.append(repr([model.get_counts(rule) for rule in rules]))
             columns = frame.assign(q=1, r=2, s=3).drop(columns=["a", "b", "c"])
             error(lambda: model.predict(columns))
             repeated = pd.concat([states, states], axis=1)

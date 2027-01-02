@@ -1,8 +1,9 @@
 # Get weighted predictions
 
-`WeightedRuleSetModel` scores each rule by the rows that back it, and
-uses those scores to rank the values a state's matching rules allow.
-This guide shows how to read the scores and how they combine.
+`WeightedRuleSetModel` counts the rows that back each rule and those
+that contradict it, and uses those counts to rank the values a state's
+matching rules allow. This guide shows how to read the counts and how
+they combine.
 
 ## Build a weighted model
 
@@ -27,14 +28,14 @@ If you already have a `RuleSetModel`, build the weighted model from its
 rules, `WeightedRuleSetModel(dataset, rule_set.rules)`, and assign
 `rule_set.domains` to it too if you had widened that one.
 
-## Read a rule's score
+## Read a rule's counts
 
-Each rule's score is a `(positives, negatives)` pair: the rows its body
+Each rule has two counts, `(positives, negatives)`: the rows its body
 matches that have its head value, and those that have another value.
 
 ```pycon
 >>> for rule in model.rules:
-...     print(rule.to_string(), model.get_score(rule))
+...     print(rule.to_string(), model.get_counts(rule))
 y(0) :- a(0), b(0). (1, 0)
 y(1) :- a(1). (3, 0)
 y(1) :- b(1). (3, 0)
@@ -60,7 +61,7 @@ The two answer different questions. The probabilities rank the values
 the matching rules conclude against each other, with `0.0` for any
 other value: here only rules for `1` match, so `1` gets all of it. They
 are not calibrated probabilities. The likelihood says how much
-evidence backs the value, so read it, or the rules' scores, before
+evidence backs the value, so read it, or the rules' counts, before
 trusting a `1.0`. It counts a row once per matching rule: the two `y=1`
 rules match 3 rows each, 2 of them shared, so the 6 positives pooled
 here come from 4 rows.
@@ -68,7 +69,7 @@ here come from 4 rows.
 `predict` takes a `DataFrame` and returns the most likely value of each
 target, for each row.
 
-## How the scores combine
+## How the counts combine
 
 Each matching rule votes `p * p / (p + n)` for its value, from its
 positives `p` and negatives `n`: support times precision. The votes add
@@ -94,7 +95,7 @@ Then list the rules that match the state, with their votes:
 >>> model = WeightedRuleSetModel(dataset, GULA.fit(dataset))
 >>> for rule in model.rules:
 ...     if rule.matches(state):
-...         p, n = model.get_score(rule)
+...         p, n = model.get_counts(rule)
 ...         print(rule.to_string(), (p, n), round(p * p / (p + n), 2))
 y(0) :- a(1), b(1). (1, 2) 0.33
 y(1) :- a(1). (3, 1) 2.25

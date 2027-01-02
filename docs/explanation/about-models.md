@@ -98,7 +98,7 @@ another value of `y`, so it has no positives and no vote; the three
 >>> from pylfit import WeightedRuleSetModel
 >>> weighted = WeightedRuleSetModel(dataset, rules)
 >>> for rule in weighted.rules:
-...     print(rule.to_string(), weighted.get_score(rule))
+...     print(rule.to_string(), weighted.get_counts(rule))
 y(0) :- a(1). (0, 2)
 y(2) :- a(1), b(1). (1, 0)
 y(2) :- a(1). (2, 0)

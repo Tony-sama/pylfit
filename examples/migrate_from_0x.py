@@ -306,8 +306,8 @@ for target in TARGETS:
             if rule.head == (target, value)
             and rule.matches(dict(zip(FEATURES, state, strict=True)))
         ]
-        best = max(supporting, key=lambda r: weighted.get_score(r)[0])
-        positives, negatives = weighted.get_score(best)
+        best = max(supporting, key=lambda r: weighted.get_counts(r)[0])
+        positives, negatives = weighted.get_counts(best)
         print(
             f"  {value}: {score:.2f}  best rule: {best.to_string()}"
             f"  (rows: {positives} for, {negatives} against)"

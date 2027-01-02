@@ -316,4 +316,4 @@ see [About the prediction models](about-models.md).
 | Minimal (rule) | consistent, and dropping any condition makes it match a negative example |
 | Positive examples | `Dataset.positives(target, value)` |
 | Negative examples | `Dataset.negatives(target, value)` |
-| Support | `WeightedRuleSetModel.get_score(rule)`, `(positives, negatives)` |
+| Support | `WeightedRuleSetModel.get_counts(rule)`, `(positives, negatives)` |

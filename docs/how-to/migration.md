@@ -162,7 +162,7 @@ plus the best "against" rule's weight.
 
 1.0's `WeightedRuleSetModel` has no rules against a value. Each rule
 carries `(positives, negatives)` counts: the training rows it explains
-and the rows it gets wrong (`model.get_score(rule)`).
+and the rows it gets wrong (`model.get_counts(rule)`).
 `predict_likelihood` combines the matching rules' counts into one score
 per value. In practice:
 

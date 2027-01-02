@@ -32,10 +32,10 @@ from pylfit.models._rule_set_model import RuleSetModel
 #: A value's matching rules' ``(positives, negatives)``: whole counts,
 #: or fractional ones when a fallback prediction weighs a rule by its
 #: probability of matching.
-_RuleScores = Sequence[tuple[float, float]]
+_RuleCounts = Sequence[tuple[float, float]]
 
 
-def _vote(rule_scores: _RuleScores) -> float:
+def _vote(rule_counts: _RuleCounts) -> float:
     """Each rule votes ``p * p / (p + n)``; the votes are summed.
 
     Support times precision, so a rule's weight grows with how much it
@@ -67,7 +67,7 @@ def _vote(rule_scores: _RuleScores) -> float:
            with CN2: some recent improvements. In Machine Learning —
            EWSL-91, 151-163. https://doi.org/10.1007/BFb0017011
     """
-    return math.fsum(p * p / (p + n) for p, n in rule_scores)
+    return math.fsum(p * p / (p + n) for p, n in rule_counts)
 
 
 def _counts(positives: object, negatives: object) -> tuple[int, int]:
@@ -96,7 +96,7 @@ def _counts(positives: object, negatives: object) -> tuple[int, int]:
 def _count(rule: Rule, dataset: Dataset) -> tuple[int, int]:
     """Counts a rule's ``(positives, negatives)`` rows in ``dataset``.
 
-    What each count means: ``WeightedRuleSetModel.get_score``.
+    What each count means: ``WeightedRuleSetModel.get_counts``.
 
     Args:
         rule: The rule to count.
@@ -129,14 +129,14 @@ class WeightedRuleSetModel(RuleSetModel):
 
     The counts turn matches into likelihoods. Every rule of the model
     has them, counted in the dataset the model is built from;
-    ``get_score`` reads one. ``features``, ``targets``, ``rules`` and
+    ``get_counts`` reads one. ``features``, ``targets``, ``rules`` and
     ``domains`` are inherited from ``RuleSetModel``. Equality also
     compares the counts and ``value_frequencies``; a model is not
     hashable, as there.
 
     Attributes:
         value_frequencies: For each feature, each value's share among
-            the known values of that feature in the dataset the scores
+            the known values of that feature in the dataset the counts
             came from. The fallback prediction on a state with unknown
             values weighs a rule by them. A feature absent from it
             counts each value as equally likely. A value outside the
@@ -194,7 +194,7 @@ class WeightedRuleSetModel(RuleSetModel):
         """
         super().__init__(dataset, rules)
         _check_flag(verbose, "verbose")
-        self._rule_scores: dict[Rule, tuple[int, int]] = {}
+        self._rule_counts: dict[Rule, tuple[int, int]] = {}
         self._value_frequencies: dict[str, dict[str, float]] = {}
         self._score_all_rules(dataset, verbose=verbose)
 
@@ -331,7 +331,7 @@ class WeightedRuleSetModel(RuleSetModel):
         predictions: dict[str, dict[str, float]] = {
             target: {} for target in self._targets
         }
-        # Per-rule scores kept as a list rather than summed on the way
+        # Per-rule counts kept as a list rather than summed on the way
         # in: the vote is taken per rule, so summing first would erase
         # exactly the information it needs.
         supports: dict[str, dict[str, list[tuple[float, float]]]] = {
@@ -342,7 +342,7 @@ class WeightedRuleSetModel(RuleSetModel):
             variable, value = rule.head
             if variable not in predictions or not rule.matches(state):
                 continue
-            positives, negatives = self._rule_scores[rule]
+            positives, negatives = self._rule_counts[rule]
             if positives == 0:
                 continue
             supports[variable].setdefault(value, []).append((positives, negatives))
@@ -363,12 +363,11 @@ class WeightedRuleSetModel(RuleSetModel):
             }
             for rule in self._rules:
                 variable, value = rule.head
-                score = self._rule_scores[rule]
-                if variable not in unmatched or score[0] == 0:
+                positives, negatives = self._rule_counts[rule]
+                if variable not in unmatched or positives == 0:
                     continue
                 weight = match_weight(rule, state, frequencies)
                 if weight > 0:
-                    positives, negatives = score
                     supports[variable].setdefault(value, []).append(
                         (weight * positives, weight * negatives)
                     )
@@ -376,10 +375,10 @@ class WeightedRuleSetModel(RuleSetModel):
         for variable, value_supports in supports.items():
             # Sorted: values arrive in the order of `rules`, a set,
             # which varies between processes, and `_proba` keeps the
-            # value order. The scores need no sorting: `_vote` sums
+            # value order. The counts need no sorting: `_vote` sums
             # with `math.fsum`, which rounds once whatever the order.
-            for value, rule_scores in sorted(value_supports.items()):
-                predictions[variable][value] = _vote(rule_scores)
+            for value, rule_counts in sorted(value_supports.items()):
+                predictions[variable][value] = _vote(rule_counts)
 
         return predictions
 
@@ -418,7 +417,7 @@ class WeightedRuleSetModel(RuleSetModel):
         each other; they are not calibrated probabilities. A value no
         matching rule concludes gets ``0.0``, so a value whose only
         matching rule is often wrong still gets ``1.0`` when nothing
-        else matches: read its rule's score, or ``predict_likelihood``,
+        else matches: read its rule's counts, or ``predict_likelihood``,
         for how much evidence backs it.
 
         Args:
@@ -540,7 +539,7 @@ class WeightedRuleSetModel(RuleSetModel):
         tag = type(self).__name__
         progress = Progress(tag, "scoring rules", total)
         for scored, rule in enumerate(self._rules, start=1):
-            self._rule_scores[rule] = _count(rule, dataset)
+            self._rule_counts[rule] = _count(rule, dataset)
             if verbose:
                 progress.update(scored)
 
@@ -558,7 +557,7 @@ class WeightedRuleSetModel(RuleSetModel):
             elapsed = time.perf_counter() - progress.start
             log(tag, f"{total} rules scored in {duration(elapsed)}")
 
-    def get_score(self, rule: Rule) -> tuple[int, int] | None:
+    def get_counts(self, rule: Rule) -> tuple[int, int] | None:
         """Returns a rule's ``(positives, negatives)`` counts, if in the model.
 
         ``positives`` counts the rows the body matches whose target has
@@ -603,21 +602,21 @@ class WeightedRuleSetModel(RuleSetModel):
             >>> dataset = Dataset(df, features=["a", "b"], targets=["y"])
             >>> rule = Rule.from_string("y(1) :- a(1).")
             >>> model = WeightedRuleSetModel(dataset, [rule])
-            >>> model.get_score(rule)
+            >>> model.get_counts(rule)
             (2, 0)
-            >>> model.get_score(Rule.from_string("y(0) :- .")) is None
+            >>> model.get_counts(Rule.from_string("y(0) :- .")) is None
             True
         """
         if not isinstance(rule, Rule):
             raise TypeError(f"rule must be a Rule, got {type(rule).__name__}")
-        return self._rule_scores.get(rule)
+        return self._rule_counts.get(rule)
 
     # --- Persistence ---
 
     def _rule_payload(self, rule: Rule) -> dict[str, Any]:
         """Extends ``RuleSetModel``'s rule payload with a ``score`` key."""
         payload = super()._rule_payload(rule)
-        payload["score"] = list(self._rule_scores[rule])
+        payload["score"] = list(self._rule_counts[rule])
         return payload
 
     def _extra_save_payload(self) -> dict[str, Any]:
@@ -630,15 +629,15 @@ class WeightedRuleSetModel(RuleSetModel):
         }
 
     def _init_extra_state(self) -> None:
-        """Initializes the scores and ``value_frequencies`` before a load."""
-        self._rule_scores = {}
+        """Initializes the counts and ``value_frequencies`` before a load."""
+        self._rule_counts = {}
         self._value_frequencies = {}
 
     def _load_rule(self, entry: dict[str, Any]) -> Rule:
-        """Extends ``RuleSetModel``'s rule loading with the stored score.
+        """Extends ``RuleSetModel``'s rule loading with the stored counts.
 
-        Every rule must have one, as in the model; ``_counts`` checks
-        it.
+        The file holds them under the key ``score``, and every rule must
+        have them, as in the model; ``_counts`` checks them.
         """
         rule = super()._load_rule(entry)
         score = entry["score"]
@@ -650,12 +649,12 @@ class WeightedRuleSetModel(RuleSetModel):
                 f"got {score!r}"
             )
         counts = _counts(*score)
-        if self._rule_scores.get(rule, counts) != counts:
+        if self._rule_counts.get(rule, counts) != counts:
             raise ValueError(
                 f"rule {rule} is listed twice, with scores "
-                f"{list(self._rule_scores[rule])} and {score}"
+                f"{list(self._rule_counts[rule])} and {score}"
             )
-        self._rule_scores[rule] = counts
+        self._rule_counts[rule] = counts
         return rule
 
     def _load_extra(self, payload: dict[str, Any]) -> None:
@@ -708,7 +707,7 @@ class WeightedRuleSetModel(RuleSetModel):
     def __eq__(self, other: object) -> bool:
         """Checks whether two models are equal in every attribute.
 
-        Compares ``features``, ``targets``, ``rules``, the scores,
+        Compares ``features``, ``targets``, ``rules``, the counts,
         ``value_frequencies`` and ``domains`` — deliberately more than
         just ``rules``, so two equal models are guaranteed to predict
         identically for any state. Models of different classes are never
@@ -719,16 +718,16 @@ class WeightedRuleSetModel(RuleSetModel):
         return (
             isinstance(other, WeightedRuleSetModel)
             and super().__eq__(other)
-            and self._rule_scores == other._rule_scores
+            and self._rule_counts == other._rule_counts
             and self._shares_in_domain() == other._shares_in_domain()
         )
 
     # --- String representation ---
 
     def _rule_line(self, rule: Rule) -> str:
-        """Extends ``RuleSetModel``'s rule line with its score suffix.
+        """Extends ``RuleSetModel``'s rule line with its counts.
 
         The suffix is ``(+positives/-negatives)``.
         """
-        positives, negatives = self._rule_scores[rule]
+        positives, negatives = self._rule_counts[rule]
         return f"  {rule}  (+{positives}/-{negatives})"

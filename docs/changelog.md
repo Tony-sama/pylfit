@@ -43,6 +43,8 @@ version. A release that changes the file format says so here.
   `model.domain["a"].append("2")`, was lost silently and now raises.
   Assigning a new mapping works as before. The old name raises
   `AttributeError`. Saved files are unchanged.
+- `WeightedRuleSetModel.get_score` is now `get_counts`: it returns a
+  rule's two counts, `(positives, negatives)`, not a score.
 - Requires NumPy 2.3 or later, up from 2.2: NumPy 2.2 left the
   two-year support window that pylfit follows on 2026-12-08.
 - `verbose=True` prints less: from 100 seconds into a stage, a line for

@@ -658,7 +658,7 @@ class RuleSetModel:
 
         Called once, right after ``__new__``, before any rule entry is
         parsed — so a hook like ``WeightedRuleSetModel._load_rule`` has
-        somewhere (``self._rule_scores``) to write into as it goes.
+        somewhere (``self._rule_counts``) to write into as it goes.
         No-op here.
         """
 
@@ -666,7 +666,7 @@ class RuleSetModel:
         """Parses one saved rule entry into a ``Rule``.
 
         Overridden (extended) by ``WeightedRuleSetModel`` to also
-        attach the entry's score, if any, as a side effect on ``self``
+        attach the entry's counts, if any, as a side effect on ``self``
         — see ``_init_extra_state``.
         """
         head = entry["head"]
@@ -815,7 +815,7 @@ class RuleSetModel:
         Compares ``features``, ``targets``, ``rules``, and ``domains``.
         Models of different classes are never equal: a
         ``WeightedRuleSetModel`` never equals a plain ``RuleSetModel``,
-        even with identical rules, since one carries scores the other
+        even with identical rules, since one carries counts the other
         lacks.
         """
         if not isinstance(other, RuleSetModel):
@@ -834,7 +834,7 @@ class RuleSetModel:
         """Returns one rule's line in ``str(model)``.
 
         Overridden by ``WeightedRuleSetModel`` to append its
-        ``(positives, negatives)`` score, if attached.
+        ``(positives, negatives)`` counts, if attached.
         """
         return f"  {rule}"
 

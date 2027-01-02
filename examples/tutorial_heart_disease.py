@@ -256,16 +256,16 @@ def explain(model: WeightedRuleSetModel, patient: dict, label: str) -> None:
             if rule.head == (TARGET, value) and rule.matches(state)
         ]
         matching.sort(
-            key=lambda rule: (-model.get_score(rule)[0], len(rule.body), str(rule))
+            key=lambda rule: (-model.get_counts(rule)[0], len(rule.body), str(rule))
         )
         # What the model weighs: every matching rule's counts, added up.
-        pooled = sum(model.get_score(rule)[0] for rule in matching)
+        pooled = sum(model.get_counts(rule)[0] for rule in matching)
         print(
             f"  disease={value}: {len(matching)} matching rules, {pooled} for in all; "
             f"the strongest:"
         )
         for rule in matching[:TOP_RULES]:
-            positives, negatives = model.get_score(rule)
+            positives, negatives = model.get_counts(rule)
             print(f"    {rule}  ({positives} for, {negatives} against)")
 
 
@@ -300,11 +300,11 @@ explain(gula, test.loc[wrong].to_dict(), "A patient predicted wrong")
 everyone = Dataset(data, features=features, targets=[TARGET])
 pride = WeightedRuleSetModel(everyone, PRIDE.fit(everyone))
 rules = sorted(
-    pride.rules, key=lambda rule: (rule.head, -pride.get_score(rule)[0], str(rule))
+    pride.rules, key=lambda rule: (rule.head, -pride.get_counts(rule)[0], str(rule))
 )
 print(f"PRIDE on all {len(data)} patients: {len(rules)} rules, the whole model:")
 for rule in rules:
-    positives, negatives = pride.get_score(rule)
+    positives, negatives = pride.get_counts(rule)
     print(f"  {rule}  ({positives} for, {negatives} against)")
 
 # %%
@@ -342,9 +342,9 @@ _ = fit_and_score("PRIDE, generalized", PRIDE, generalized=True)
 print(f"GULA's rules generalized: {len(general.rules)}; the strongest:")
 for value in ("0", "1"):
     rules = [rule for rule in general.rules if rule.head == (TARGET, value)]
-    rules.sort(key=lambda rule: (-general.get_score(rule)[0], str(rule)))
+    rules.sort(key=lambda rule: (-general.get_counts(rule)[0], str(rule)))
     for rule in rules[:TOP_RULES]:
-        positives, negatives = general.get_score(rule)
+        positives, negatives = general.get_counts(rule)
         print(f"  {rule}  ({positives} for, {negatives} against)")
 
 # %%
@@ -369,7 +369,7 @@ for text in (
     "disease(1) :- ca(2), slope(flat).",
 ):
     rule = Rule.from_string(text)
-    positives, negatives = WeightedRuleSetModel(training, [rule]).get_score(rule)
+    positives, negatives = WeightedRuleSetModel(training, [rule]).get_counts(rule)
     kept = "kept" if rule in general.rules else "dropped"
     print(f"  {rule}  ({positives} for, {negatives} against): {kept}")
 

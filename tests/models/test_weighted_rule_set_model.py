@@ -43,7 +43,7 @@ def _set_score(
     store directly.
     """
     assert rule in model.rules
-    model._rule_scores[rule] = (positives, negatives)
+    model._rule_counts[rule] = (positives, negatives)
 
 
 def _hand_scored(dataset: Dataset, scores: dict) -> WeightedRuleSetModel:
@@ -79,12 +79,12 @@ def toy_model(toy_dataset, toy_rules):
 
 def test_rules_are_scored_immediately(toy_model, toy_rules):
     for rule in toy_rules:
-        assert toy_model.get_score(rule) is not None
+        assert toy_model.get_counts(rule) is not None
 
 
 # SPEC: MODEL-5
 def test_construction_scores_match_hand_derived_values(toy_model):
-    scores = {rule.to_string(): toy_model.get_score(rule) for rule in toy_model.rules}
+    scores = {rule.to_string(): toy_model.get_counts(rule) for rule in toy_model.rules}
     assert scores["y(1) :- b(1)."] == (4, 0)
     assert scores["y(1) :- a(0), c(1)."] == (2, 0)
     assert scores["y(0) :- b(0), c(0)."] == (2, 0)
@@ -236,7 +236,7 @@ def test_a_rule_wrong_on_every_row_gets_no_share_of_its_own():
     df = pd.DataFrame({"a": ["0", "0", "1", "1"], "y": ["0", "0", "1", "1"]})
     dataset = Dataset(df, features=["a"], targets=["y"])
     model = WeightedRuleSetModel(dataset, [Rule.from_string("y(0) :- a(1).")])
-    assert model.get_score(next(iter(model.rules))) == (0, 2)
+    assert model.get_counts(next(iter(model.rules))) == (0, 2)
     assert model.predict_proba({"a": "1"}) == {"y": {"0": 0.5, "1": 0.5}}
 
 
@@ -245,7 +245,7 @@ def test_a_rule_without_positives_is_not_a_fallback_candidate():
     dataset = Dataset(df, features=["a", "b"], targets=["y"])
     rule = Rule.from_string("y(0) :- a(1), b(1).")
     model = WeightedRuleSetModel(dataset, [rule])
-    assert model.get_score(rule) == (0, 1)
+    assert model.get_counts(rule) == (0, 1)
     assert model.predict_likelihood({"a": None, "b": "1"}) == {"y": {}}
 
 
@@ -295,13 +295,13 @@ def test_multiple_matching_rules_for_the_same_value_sum_their_support(toy_datase
     assert likelihoods["y"]["1"] == pytest.approx(7.0)
 
 
-# --- get_score ---
+# --- get_counts ---
 
 
-def test_get_score_is_none_for_an_unscored_rule(toy_dataset):
+def test_get_counts_is_none_for_an_unscored_rule(toy_dataset):
     model = WeightedRuleSetModel(toy_dataset, [])
     unscored = Rule(head=("y", "1"), body={})
-    assert model.get_score(unscored) is None
+    assert model.get_counts(unscored) is None
 
 
 # --- Unknown values: exact counts, fallback weights ---
@@ -351,8 +351,8 @@ def test_counts_are_exact_a_row_hiding_a_tested_value_counts_for_neither(
     # The a=None, y=1 row is not known to match a(1) or a(0).
     a1, b1 = Rule.from_string("y(1) :- a(1)."), Rule.from_string("y(1) :- b(1).")
     model = WeightedRuleSetModel(unknowns_dataset, [a1, b1])
-    assert model.get_score(a1) == (1, 0)
-    assert model.get_score(b1) == (3, 0)
+    assert model.get_counts(a1) == (1, 0)
+    assert model.get_counts(b1) == (3, 0)
 
 
 def test_fallback_weighs_each_rule_by_its_probability_of_matching(unknowns_dataset):
@@ -836,9 +836,9 @@ def test_a_rule_almost_sure_not_to_match_still_counts():
 
 
 @pytest.mark.parametrize("rule", ["y(1) :- b(1).", 42])
-def test_get_score_refuses_what_is_not_a_rule(toy_model, rule):
+def test_get_counts_refuses_what_is_not_a_rule(toy_model, rule):
     with pytest.raises(TypeError, match="rule must be a Rule"):
-        toy_model.get_score(rule)
+        toy_model.get_counts(rule)
 
 
 def test_a_fallback_rule_votes_its_counts_weighed_once():
@@ -852,7 +852,7 @@ def test_a_fallback_rule_votes_its_counts_weighed_once():
 def test_a_rule_no_row_backs_is_left_out_of_the_fallback():
     dataset = _ab_dataset([("0", "0", "0"), ("0", "1", "1"), ("1", "0", "1")])
     model = WeightedRuleSetModel(dataset, [Rule.from_string("y(0) :- a(1), b(1).")])
-    assert model.get_score(next(iter(model.rules))) == (0, 0)
+    assert model.get_counts(next(iter(model.rules))) == (0, 0)
     assert model.predict_likelihood({"a": None, "b": "1"}) == {"y": {}}
 
 
